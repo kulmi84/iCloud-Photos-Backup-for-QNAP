@@ -60,7 +60,7 @@ async function watchdog() {
     try {
       const http = require('node:http');
       service = await new Promise(resolve => {
-        const req = http.get({ host: '127.0.0.1', port: 19885, path: '/health' }, res => {
+        const req = http.get({ host: '127.0.0.1', port: 19886, path: '/health' }, res => {
           res.resume();
           resolve(res.statusCode === 200 && res.headers['x-ipb-service'] === require('../package.json').version);
         });

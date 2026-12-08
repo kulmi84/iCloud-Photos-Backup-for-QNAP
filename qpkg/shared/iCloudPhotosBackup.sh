@@ -37,7 +37,7 @@ enabled() {
 }
 
 health() {
-    "$node" -e 'const r=require("http").get("http://127.0.0.1:19885/health",s=>{s.resume();process.exit(s.statusCode===200&&s.headers["x-ipb-service"]===process.argv[1]?0:1)});r.on("error",()=>process.exit(1));r.setTimeout(800,()=>r.destroy())' "$version" >/dev/null 2>&1
+    "$node" -e 'const r=require("http").get("http://127.0.0.1:19886/health",s=>{s.resume();process.exit(s.statusCode===200&&s.headers["x-ipb-service"]===process.argv[1]?0:1)});r.on("error",()=>process.exit(1));r.setTimeout(800,()=>r.destroy())' "$version" >/dev/null 2>&1
 }
 
 ours() {

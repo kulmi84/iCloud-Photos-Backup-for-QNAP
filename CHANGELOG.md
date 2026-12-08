@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 · 2026-12-08
+
+- Monochrome vector logo and high-resolution QTS icons.
+- Move the QTS proxy and local service to port 19886 to resolve the conflict with Bitwarden Backup.
+
 ## 0.1.1 · 2026-12-08
 
 - Watchdog alerts, recovery events and test warnings are routed through QNAP QuLog and Notification Center.
