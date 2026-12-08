@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  findLibraries:'Geteilte Mediatheken suchen', addShared:'Geteilte Mediathek hinzufügen', noShared:'Apple meldet keine geteilte Mediathek für dieses Konto.', librarySearchFailed:'Mediatheken konnten nicht ermittelt werden.',
   history:'Sicherungsverlauf', schedule:'Sicherungsplan', noRuns:'Noch keine Sicherungsläufe.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
   phaseStarting:'Start', phaseApple:'Apple-Anmeldung oder Mediatheksabfrage', phaseDownload:'Download',
   subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
@@ -38,6 +39,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  findLibraries:'Find shared libraries', addShared:'Add shared library', noShared:'Apple reports no shared library for this account.', librarySearchFailed:'Could not list libraries.',
   history:'Backup history', schedule:'Backup schedule', noRuns:'No backup runs yet.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
   phaseStarting:'Startup', phaseApple:'Apple sign-in or library lookup', phaseDownload:'Download',
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
@@ -201,6 +203,17 @@ function line(account, settings) {
     const modify = button('modify',() => edit(account));
     modify.disabled = ['running','auth'].includes(account.status) && account.auth !== 'required';
     actions.append(modify);
+    if (account.enabled && !modify.disabled) actions.append(button('findLibraries',() => action(account,'discover')));
+    const discovery = account.libraryDiscovery;
+    if (discovery?.result === 'success') {
+      if (!discovery.libraries.length) left.append(el('div',t('noShared'),'detail'));
+      for (const [index, library] of discovery.libraries.entries()) {
+        if (overview.accounts.some(item => item.appleId === account.appleId && item.library === library)) continue;
+        const name = account.name + ' · ' + (language === 'de' ? 'Geteilt' : 'Shared') + (index ? ' ' + (index+1) : '');
+        actions.append(button('addShared',() => edit({ name, appleId:account.appleId, library, adp:account.adp,
+          layout:account.layout, minutes:account.minutes, xmp:account.xmp, freeMiB:account.freeMiB })));
+      }
+    } else if (discovery) left.append(el('div',t('errors')[discovery.error] || t('librarySearchFailed'),'detail'));
   }
   const moving = account.status === 'running' || (account.status === 'auth' && account.auth !== 'required');
   if (account.enabled && !moving) {

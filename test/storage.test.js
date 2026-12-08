@@ -76,3 +76,13 @@ test('backup history seeds the last recorded run when updating', () => {
   ]);
   assert.deepEqual(backupHistory({ history: [{ finished: 8, result: 'success' }] }), [{ finished: 8, result: 'success' }]);
 });
+
+
+test('shared-library discovery asks iCloudPD for an inventory without a download path', () => {
+  const account = { slot:10, layout:'month', appleId:'person@example.invalid', library:'PrimarySync' };
+  const args = engineArgs(account,'cookies',null,true);
+  assert.ok(args.includes('--list-libraries'));
+  assert.ok(args.includes('--webui-api'));
+  assert.ok(!args.includes('--directory'));
+  assert.ok(!args.includes('--library'));
+});

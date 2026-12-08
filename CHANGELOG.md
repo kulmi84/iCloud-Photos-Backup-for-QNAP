@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 · 2026-12-08
+
+- Discover shared iCloud Photo Libraries through iCloudPD and prefill a separate backup profile for each library.
+
 ## 0.1.16 · 2026-12-08
 
 - Add a persistent backup history and a per-account schedule to the dashboard.

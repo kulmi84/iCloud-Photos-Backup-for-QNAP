@@ -86,7 +86,7 @@ async function accountView(account) {
     error: state.result === 'running' && !running ? 'interrupted' : state.error,
     last, next: account.enabled && !running ? scheduled : null, totals: state.totals,
     progress: running?.progress || 0, downloaded: running?.downloaded ?? state.totals?.newFiles ?? 0,
-    history: engine.backupHistory(state),
+    history: engine.backupHistory(state), libraryDiscovery: running?.listLibraries ? null : state.libraryDiscovery,
     finished: state.finished, exitCode: state.result === 'error' ? state.exitCode : null,
     appleCode: state.result === 'error' ? state.appleCode : null,
     phase: state.result === 'error' && Number.isInteger(state.exitCode) ? state.phase : null };
@@ -155,6 +155,7 @@ async function route(req, res) {
       const account = lookup(input.id);
       if (!account) throw Error('invalid');
       if (uri === '/run') return engine.start(account);
+      if (uri === '/discover') return engine.start(account, true);
       if (uri === '/renew') {
         if (!account.enabled || engine.jobs.has(account.id)) throw Error('busy');
         const session = path.join(store.data, 'session-' + account.id);

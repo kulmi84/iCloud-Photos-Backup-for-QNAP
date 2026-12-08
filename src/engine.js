@@ -69,14 +69,15 @@ function backupHistory(state) {
   return history;
 }
 
-function engineArgs(account, cookies, work) {
+function engineArgs(account, cookies, work, listLibraries = false) {
   return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
     '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
     ...(account.adp ? ['--adp-web-access'] : []),
-    '--username', account.appleId, '--directory', work, '--folder-structure', layouts[account.layout],
+    '--username', account.appleId, ...(listLibraries ? ['--list-libraries'] : [
+    '--directory', work, '--folder-structure', layouts[account.layout],
     '--library', account.library, '--size', 'original', '--size', 'alternative', '--live-photo-size', 'original',
     '--file-match-policy', 'name-id7', '--keep-unicode-in-filenames', '--live-photo-mov-filename-policy', 'suffix',
-    ...(account.xmp ? ['--xmp-sidecar'] : [])];
+    ...(account.xmp ? ['--xmp-sidecar'] : [])])];
 }
 
 function local(job, route, fields) {
@@ -129,7 +130,8 @@ function signal(job, sig) {
 async function run(account, job) {
   const previous = await store.read(stateFile(account), {});
   let next = { ...previous, history: backupHistory(previous), started: Date.now(), result: 'running', next: null, error: null };
-  await store.write(stateFile(account), next);
+  if (!job.listLibraries) await store.write(stateFile(account), next);
+  const libraries = new Set();
   let result = 'error';
   let error = 'engine';
   let stateUpdate = Promise.resolve();
@@ -143,13 +145,13 @@ async function run(account, job) {
   let appleCode = null;
   let phase = 'starting';
   try {
-    const archive = await store.checkFolder(account.folder, account.minFree);
-    if (archive !== account.target) throw Error('folder');
-    const working = path.join(archive, '.icloudpd-work-' + account.id);
-    await privateDir(working);
+    const archive = job.listLibraries ? null : await store.checkFolder(account.folder, account.minFree);
+    if (archive && archive !== account.target) throw Error('folder');
+    const working = archive && path.join(archive, '.icloudpd-work-' + account.id);
+    if (working) await privateDir(working);
     const cookies = path.join(store.data, 'session-' + account.id);
     await privateDir(cookies);
-    if (!permissionsVersion) {
+    if (working && !permissionsVersion) {
       await store.repairLegacyPermissions(working, archive, () => job.cancelled);
       permissionsVersion = 1;
     }
@@ -162,7 +164,7 @@ async function run(account, job) {
       Object.assign(env, { LD_PRELOAD: portBridge, IPB_WORKER_HOST: job.host, IPB_WORKER_PORT: String(job.port) });
       stdio.push('pipe');
     }
-    job.child = spawn(binary, engineArgs(account, cookies, working), {
+    job.child = spawn(binary, engineArgs(account, cookies, working, job.listLibraries), {
       detached: process.platform !== 'win32', stdio, env, windowsHide: true
     });
     job.ready = !portBridge;
@@ -188,17 +190,21 @@ async function run(account, job) {
       recordEngineCompletion(completion, line);
       diagnosis ||= reportableError(line);
     };
-    const output = stream => {
+    const output = (stream, libraryOutput = false) => {
+      const handle = line => {
+        observe(line);
+        if (libraryOutput && /^SharedSync-[A-Za-z0-9._-]{1,108}$/.test(line) && libraries.size < 64) libraries.add(line);
+      };
       stream.setEncoding('utf8');
       let tail = '';
       stream.on('data', chunk => {
         const lines = (tail + chunk).split(/[\r\n]/);
         tail = lines.pop().slice(-1024);
-        for (const line of lines) observe(line);
+        for (const line of lines) handle(line);
       });
-      stream.on('end', () => { if (tail) observe(tail); });
+      stream.on('end', () => { if (tail) handle(tail); });
     };
-    output(job.child.stdout);
+    output(job.child.stdout, job.listLibraries);
     output(job.child.stderr);
     let pollingInFlight = false;
     polling = setInterval(async () => {
@@ -215,7 +221,7 @@ async function run(account, job) {
         if (auth) phase = 'apple';
         if (auth && !job.authSince) job.authSince = Date.now();
         if (!auth) job.authSince = null;
-        if (job.auth !== auth) {
+        if (!job.listLibraries && job.auth !== auth) {
           stateUpdate = stateUpdate.then(() => store.write(stateFile(account), { ...next, auth }))
             .catch(() => console.error('Anmeldestatus konnte nicht gespeichert werden.'));
         }
@@ -237,11 +243,13 @@ async function run(account, job) {
     await stateUpdate;
     if (job.cancelled) throw Error('interrupted');
     if (!job.ready) throw Error('portBridge');
-    if (await store.destination(account.folder) !== archive) throw Error('folder');
-    totals = await store.publish(working, archive, () => job.cancelled);
+    if (working) {
+      if (await store.destination(account.folder) !== archive) throw Error('folder');
+      totals = await store.publish(working, archive, () => job.cancelled);
+    }
     if (job.auth) { result = 'auth'; error = 'auth'; }
-    else if (totals.conflicts) error = 'conflict';
-    else if (totals.partial) error = 'partial';
+    else if (totals?.conflicts) error = 'conflict';
+    else if (totals?.partial) error = 'partial';
     else {
       error = engineFailure(code, completion, diagnosis);
       if (!error) result = 'success';
@@ -252,6 +260,12 @@ async function run(account, job) {
     else if (cause.code === 'ENOSPC') error = 'space';
     else if (cause.code === 'EADDRINUSE') error = 'port';
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
+  if (job.listLibraries) {
+    await store.write(stateFile(account), { ...previous, libraryDiscovery: {
+      result, error, libraries: result === 'success' ? [...libraries].sort() : []
+    } });
+    return;
+  }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
   const history = [{ finished: now, result, error, newFiles: totals?.newFiles }, ...next.history].slice(0, 20);
@@ -261,9 +275,9 @@ async function run(account, job) {
   await store.write(stateFile(account), next);
 }
 
-function start(account) {
+function start(account, listLibraries = false) {
   if (!account.enabled || jobs.has(account.id)) throw Error('busy');
-  const job = { host: workerHost(account.slot) };
+  const job = { host: workerHost(account.slot), listLibraries };
   jobs.set(account.id, job);
   job.done = run(account, job).catch(() => console.error('Sicherungsstatus konnte nicht gespeichert werden.'))
     .finally(() => jobs.delete(account.id));
