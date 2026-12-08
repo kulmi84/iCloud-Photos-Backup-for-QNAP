@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs, reportableError, reportableAppleCode } = require('../src/engine');
+const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -51,4 +51,16 @@ test('engine diagnosis stores a known category without upstream private details'
   assert.equal(reportableAppleCode('private details (ZONE_NOT_FOUND)'), 'ZONE_NOT_FOUND');
   assert.equal(reportableAppleCode('private details (arbitrary token)'), null);
   assert.equal(reportableError('arbitrary line with an Apple ID or session token'), null);
+});
+
+
+test('only a completed exit-zero run clears transient indexing errors', () => {
+  const completion = {};
+  recordEngineCompletion(completion, '2026-12-08 12:45:00 ERROR Apple iCloud Photo Library has not finished indexing yet');
+  assert.equal(engineFailure(0, completion, 'appleIndexing'), 'appleIndexing');
+  recordEngineCompletion(completion, '2026-12-08 12:48:00 INFO All photos and videos have been downloaded');
+  assert.equal(engineFailure(0, completion, 'appleIndexing'), null);
+  assert.equal(engineFailure(1, completion, 'appleIndexing'), 'appleIndexing');
+  recordEngineCompletion(completion, '2026-12-08 12:47:00 ERROR Could not download IMG_7245.HEIC');
+  assert.equal(engineFailure(0, completion, 'appleIndexing'), 'appleDownload');
 });

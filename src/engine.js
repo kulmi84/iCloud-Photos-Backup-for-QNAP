@@ -40,6 +40,20 @@ function reportableAppleCode(line) {
   return line.match(/\((ZONE_NOT_FOUND|AUTHENTICATION_FAILED|ACCESS_DENIED|TRY_AGAIN_LATER|421|429|450|500|503|-20101)\)\s*$/)?.[1] || null;
 }
 
+function recordEngineCompletion(completion, line) {
+  if (/\bAll photos and videos have been downloaded\s*$/.test(line)) completion.complete = true;
+  if (!/\b(?:ERROR|CRITICAL)\b/.test(line.slice(0, 40))) return;
+  const reason = reportableError(line);
+  if (reason === 'appleIndexing') completion.indexing = true;
+  else completion.failure = reason || completion.failure || 'engine';
+}
+
+function engineFailure(exitCode, completion, diagnosis) {
+  if (completion.failure) return completion.failure;
+  if (exitCode === 0 && (completion.complete || !completion.indexing)) return null;
+  return diagnosis || (completion.indexing ? 'appleIndexing' : (exitCode === 2 ? 'engineArgs' : 'engine'));
+}
+
 function engineArgs(account, cookies, work) {
   return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
     '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
@@ -107,7 +121,7 @@ async function run(account, job) {
   let polling;
   let handshakeTimer;
   let totals;
-  let warnings = false;
+  const completion = { complete: false, indexing: false, failure: null };
   let diagnosis = null;
   let exitCode = null;
   let appleCode = null;
@@ -151,7 +165,7 @@ async function run(account, job) {
       if (/\bProcessing user:/.test(line)) phase = 'apple';
       if (/\bDownloading \d+/.test(line)) phase = 'download';
       appleCode ||= reportableAppleCode(line);
-      if (/\bERROR\b|\bCRITICAL\b/.test(line.slice(0, 40))) warnings = true;
+      recordEngineCompletion(completion, line);
       diagnosis ||= reportableError(line);
     };
     const output = stream => {
@@ -208,8 +222,10 @@ async function run(account, job) {
     if (job.auth) { result = 'auth'; error = 'auth'; }
     else if (totals.conflicts) error = 'conflict';
     else if (totals.partial) error = 'partial';
-    else if (code === 0 && !warnings) { result = 'success'; error = null; }
-    else error = diagnosis || (code === 2 ? 'engineArgs' : 'engine');
+    else {
+      error = engineFailure(code, completion, diagnosis);
+      if (!error) result = 'success';
+    }
   } catch (cause) {
     if (['space', 'folder', 'symlink', 'interrupted', 'portBridge'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
@@ -251,4 +267,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure };

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13 · 2026-12-08
+
+- Treat transient Apple indexing errors as resolved when iCloudPD confirms a complete backup and exits successfully. Keep genuine download and archive errors visible.
+
 ## 0.1.12 · 2026-12-08
 
 - Use the simplified cloud and gear for the small QTS app icon.
