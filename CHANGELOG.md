@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12 · 2026-12-08
+
+- Use the simplified cloud and gear for the small QTS app icon.
+
 ## 0.1.11 · 2026-12-08
 
 - Add a close button to the notification banner.
