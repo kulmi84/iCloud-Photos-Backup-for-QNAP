@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0 · 2026-12-08
+
+- First x86_64 QPKG for QTS 5.2.x with bundled iCloudPD 1.35.0.
+- Independent account scheduling, QTS-integrated sign-in, and protected session persistence.
+- Bilingual dashboard, NAS folder picker, archive publication, watchdog, and SMTP notifications.
+- Pinned build inputs, tests, and GitHub Actions packaging workflow.
+- QTS installation, live Apple accounts, and QNAP restart behavior remain pending hardware verification.

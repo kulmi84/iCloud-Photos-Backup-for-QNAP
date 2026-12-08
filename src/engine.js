@@ -1,0 +1,179 @@
+'use strict';
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const net = require('node:net');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const store = require('./storage');
+
+const layouts = { month: '{:%Y/%m}', day: '{:%Y/%m/%d}', year: '{:%Y}', flat: 'none' };
+const binary = process.env.IPB_ENGINE || 'icloudpd';
+const jobs = new Map();
+const authStates = new Set(['need_password', 'need_mfa', 'supplied_password', 'supplied_mfa', 'checking_password', 'checking_mfa']);
+const workerHost = slot => '127.0.1.' + slot;
+const stateFile = account => 'status-' + account.id + '.json';
+
+function engineArgs(account, cookies, work) {
+  return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
+    '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
+    ...(account.adp ? ['--adp-web-access'] : []),
+    '--username', account.appleId, '--directory', work, '--folder-structure', layouts[account.layout],
+    '--library', account.library, '--size', 'original', '--size', 'alternative', '--live-photo-size', 'original',
+    '--file-match-policy', 'name-id7', '--keep-unicode-in-filenames', '--live-photo-mov-filename-policy', 'suffix',
+    ...(account.xmp ? ['--xmp-sidecar'] : [])];
+}
+
+function local(job, route, fields) {
+  const body = fields ? new URLSearchParams(fields).toString() : null;
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: job.host, port: 8080, path: route,
+      method: body === null ? 'GET' : 'POST',
+      headers: body === null ? {} : { 'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(body) } }, res => {
+      let content = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => {
+        content += chunk;
+        if (content.length > 65536) req.destroy(Error('engine'));
+      });
+      res.on('error', reject);
+      res.on('end', () => res.statusCode === 200 ? resolve(content) : reject(Error('engine')));
+    });
+    req.setTimeout(2000, () => req.destroy(Error('engine')));
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+function available(host) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(8080, host, () => server.close(resolve));
+  });
+}
+
+async function privateDir(location) {
+  await fs.mkdir(location, { mode: 0o700 }).catch(error => { if (error.code !== 'EEXIST') throw error; });
+  const stat = await fs.lstat(location);
+  if (!stat.isDirectory() || (process.platform !== 'win32' && (stat.mode & 0o077))) throw Error('folder');
+}
+
+function signal(job, sig) {
+  if (!job.child?.pid || job.child.exitCode !== null || job.child.signalCode !== null) return;
+  try {
+    if (process.platform === 'win32') job.child.kill(sig);
+    else process.kill(-job.child.pid, sig);
+  } catch (error) { if (error.code !== 'ESRCH') throw error; }
+}
+
+async function run(account, job) {
+  const previous = await store.read(stateFile(account), {});
+  let next = { ...previous, started: Date.now(), result: 'running', next: null, error: null };
+  await store.write(stateFile(account), next);
+  let result = 'error';
+  let error = 'engine';
+  let stateUpdate = Promise.resolve();
+  let polling;
+  let totals;
+  let warnings = false;
+  try {
+    const archive = await store.checkFolder(account.folder, account.minFree);
+    if (archive !== account.target) throw Error('folder');
+    const working = path.join(archive, '.icloudpd-work-' + account.id);
+    await privateDir(working);
+    const cookies = path.join(store.data, 'session-' + account.id);
+    await privateDir(cookies);
+    await available(job.host);
+    if (job.cancelled) throw Error('interrupted');
+    job.child = spawn(binary, engineArgs(account, cookies, working), { detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TZ: 'Europe/Berlin' }, windowsHide: true });
+    const output = stream => {
+      stream.setEncoding('utf8');
+      let tail = '';
+      stream.on('data', chunk => {
+        const lines = (tail + chunk).split(/[\r\n]/);
+        tail = lines.pop().slice(-1024);
+        if (lines.some(line => /\bERROR\b|\bCRITICAL\b/.test(line.slice(0, 40)))) warnings = true;
+      });
+    };
+    output(job.child.stdout);
+    output(job.child.stderr);
+    let pollingInFlight = false;
+    polling = setInterval(async () => {
+      if (pollingInFlight) return;
+      pollingInFlight = true;
+      try {
+        const status = JSON.parse(await local(job, '/api/status'));
+        if (job.finished) return;
+        const auth = authStates.has(status.state) ? status.state : null;
+        if (auth && !job.authSince) job.authSince = Date.now();
+        if (!auth) job.authSince = null;
+        if (job.auth !== auth) {
+          stateUpdate = stateUpdate.then(() => store.write(stateFile(account), { ...next, auth }))
+            .catch(() => console.error('Anmeldestatus konnte nicht gespeichert werden.'));
+        }
+        job.auth = auth;
+        job.authError = Boolean(auth && status.error);
+        job.progress = Number(status.progress?.photos_percent) || 0;
+        job.downloaded = Number(status.downloaded_total) || 0;
+        if (auth && Date.now() - job.authSince > 20 * 60_000) signal(job, 'SIGKILL');
+      } catch { /* The upstream listener may still be starting or already closed. */ }
+      finally { pollingInFlight = false; }
+    }, 1000);
+    const code = await new Promise((resolve, reject) => {
+      job.child.once('error', reject);
+      job.child.once('close', resolve);
+    });
+    clearInterval(polling);
+    job.finished = true;
+    await stateUpdate;
+    if (job.cancelled) throw Error('interrupted');
+    if (await store.destination(account.folder) !== archive) throw Error('folder');
+    totals = await store.publish(working, archive, () => job.cancelled);
+    if (job.auth) { result = 'auth'; error = 'auth'; }
+    else if (totals.conflicts) error = 'conflict';
+    else if (totals.partial) error = 'partial';
+    else if (code === 0 && !warnings) { result = 'success'; error = null; }
+  } catch (cause) {
+    if (['space', 'folder', 'symlink', 'interrupted'].includes(cause.message)) error = cause.message;
+    else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
+    else if (cause.code === 'ENOSPC') error = 'space';
+    else if (cause.code === 'EADDRINUSE') error = 'port';
+  } finally { clearInterval(polling); }
+  const now = Date.now();
+  const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
+  next = { ...next, result, error, auth: null, finished: now, failures, totals: totals || previous.totals,
+    lastSuccess: result === 'success' ? now : previous.lastSuccess,
+    next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
+  await store.write(stateFile(account), next);
+}
+
+function start(account) {
+  if (!account.enabled || jobs.has(account.id)) throw Error('busy');
+  const job = { host: workerHost(account.slot) };
+  jobs.set(account.id, job);
+  job.done = run(account, job).catch(() => console.error('Sicherungsstatus konnte nicht gespeichert werden.'))
+    .finally(() => jobs.delete(account.id));
+}
+
+async function credentials(account, kind, value) {
+  const job = jobs.get(account.id);
+  if (!job || job.finished || job.auth !== (kind === 'password' ? 'need_password' : 'need_mfa')) throw Error('authState');
+  if (typeof value !== 'string' || (kind === 'code' ? !/^[0-9]{6}$/.test(value) : !value || value.length > 1024)) throw Error('invalid');
+  await local(job, '/' + kind, { [kind]: value });
+}
+
+async function stop() {
+  const active = [...jobs.values()];
+  for (const job of active) {
+    job.cancelled = true;
+    signal(job, 'SIGTERM');
+  }
+  const timeout = setTimeout(() => {
+    for (const job of active) signal(job, 'SIGKILL');
+  }, 4000);
+  try { await Promise.all(active.map(job => job.done)); }
+  finally { clearTimeout(timeout); }
+}
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost };

@@ -1,0 +1,43 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { publish } = require('../src/storage');
+const { engineArgs } = require('../src/engine');
+
+test('staged archive preserves completed originals and skips interrupted files', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
+  t.after(() => fs.rm(dir,{ recursive:true, force:true }));
+  const working = path.join(dir,'work');
+  const archive = path.join(dir,'archive');
+  await fs.mkdir(path.join(working,'2026'),{ recursive:true });
+  await fs.mkdir(archive);
+  const photo = path.join(working,'2026','PHOTO-id.HEIC');
+  await fs.writeFile(photo,'first');
+  await fs.writeFile(path.join(working,'2026','cut.part'),'partial');
+  await fs.writeFile(path.join(working,'2026','LIVE.mov'),'video');
+  const first = await publish(working,archive);
+  assert.deepEqual(first,{photos:1,videos:1,files:2,bytes:10,newFiles:2,partial:1,conflicts:0});
+  assert.equal((await publish(working,archive)).newFiles,0);
+  await fs.writeFile(photo + '.new','other');
+  await fs.rename(photo + '.new',photo);
+  assert.equal((await publish(working,archive)).conflicts,1);
+  assert.equal(await fs.readFile(path.join(archive,'2026','PHOTO-id.HEIC'),'utf8'),'first');
+  assert.deepEqual(await fs.readdir(path.join(archive,'2026')),['LIVE.mov','PHOTO-id.HEIC']);
+});
+
+test('engine args are download-only, original quality and independent per account', () => {
+  const account = { slot:10, layout:'month', appleId:'person@example.invalid', library:'PrimarySync' };
+  const args = engineArgs(account,'cookies','working');
+  const second = engineArgs({ ...account, slot:11 },'cookies2','working2');
+  assert.notEqual(args[1],second[1]);
+  assert.equal(args[1],'127.0.1.10');
+  assert.ok(args.includes('--webui-api'));
+  assert.ok(args.includes('original'));
+  assert.equal(args[args.indexOf('--password-provider')+1],'webui');
+  for (const arg of ['--password','keyring','--auto-delete','--delete-after-download','--prune-orphans','--set-exif-datetime']) {
+    assert.ok(!args.includes(arg));
+  }
+});

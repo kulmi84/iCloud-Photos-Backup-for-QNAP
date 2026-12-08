@@ -1,0 +1,65 @@
+name: Build and verify QPKG
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+      - run: npm ci --ignore-scripts && npm test
+      - name: Fetch and verify pinned inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipb"
+          cd "$RUNNER_TEMP/ipb"
+          curl -fsSLo qdk.deb https://github.com/qnap-dev/QDK/releases/download/v2.5.3/qdk_2.5.3_amd64.deb
+          curl -fsSLo node.tar.xz https://unofficial-builds.nodejs.org/download/release/v22.23.3/node-v22.23.3-linux-x64-glibc-217.tar.xz
+          curl -fsSLo icloudpd https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v1.35.0/icloudpd-1.35.0-linux-amd64
+          sha256sum -c <<'CHECKSUMS'
+          17b3841b7d4590a4ee025844ba583304b5e3c497d9fa8934d5175131d3908022  qdk.deb
+          5473ba6774b3c631201a1d29fd4f1809fd927d2266894c544ca47f301eec15bf  node.tar.xz
+          21cf6a53df8b93ba01f2547f4b390bd54b6989ff2ff642a4ed2e6418cd77e746  icloudpd
+          CHECKSUMS
+          sudo apt-get update -qq
+          sudo apt-get install -y ./qdk.deb
+          tar xf node.tar.xz
+          chmod 755 icloudpd
+          ./icloudpd --version
+          test "$(./node-v22.23.3-linux-x64-glibc-217/bin/node --version)" = "v22.23.3"
+      - name: Real Linux engine smoke test
+        run: node scripts/poc.js "$RUNNER_TEMP/ipb/icloudpd"
+      - name: Build and verify package
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/ipb/node-v22.23.3-linux-x64-glibc-217"
+          NODE_BIN="$runtime/bin/node" NODE_LICENSE="$runtime/LICENSE" ENGINE_BIN="$RUNNER_TEMP/ipb/icloudpd" sh scripts/prepare-qdk-project.sh
+          mkdir -p dist
+          sudo chown -R root:root build/iCloudPhotosBackup
+          sudo qbuild --root build/iCloudPhotosBackup --build-arch x86_64 --build-dir "$PWD/dist"
+          sudo chown -R "$(id -u):$(id -g)" dist
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          pkg="iCloudPhotosBackup_${version}_x86_64.qpkg"
+          qbuild --query info "dist/$pkg"
+          node scripts/inspect-qpkg.js "dist/$pkg"
+          (cd dist && sha256sum "$pkg" > "$pkg.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iCloudPhotosBackup-qnap-x86_64
+          path: |
+            dist/*.qpkg
+            dist/*.sha256
+          if-no-files-found: error

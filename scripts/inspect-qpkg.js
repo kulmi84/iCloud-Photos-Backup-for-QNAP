@@ -1,0 +1,47 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const crypto = require('node:crypto');
+
+const pkg = process.argv[2];
+const file = fs.readFileSync(pkg);
+assert.ok(file.subarray(-10).toString().startsWith('QNAPQPKG'));
+assert.equal(file.subarray(-60,-50).toString(), String(BigInt(file.length) * 3589n + 1000000000n).slice(0,10));
+const header = file.subarray(0,20000).toString('utf8');
+const number = expression => Number(header.match(expression)?.[1]);
+const script = number(/^script_len=(\d+)$/m);
+const control = number(/^offset=\$\(\S*expr \$script_len \+ (\d+)\)/m);
+const size = number(/^offset=\$\(\S*expr \$offset \+ (\d+)\)/m);
+assert.ok(script && control && size,'Invalid QDK payload offsets');
+const tar = zlib.gunzipSync(file.subarray(script + control,script + control + size));
+const entries = new Map();
+for (let offset = 0; offset + 512 <= tar.length;) {
+  const part = tar.subarray(offset,offset + 512);
+  if (!part[0]) break;
+  const field = (start,length) => part.subarray(start,start+length).toString().split('\0')[0].trim();
+  const prefix = field(345,155);
+  const name = (prefix ? prefix + '/' : '') + field(0,100);
+  const count = parseInt(field(124,12),8);
+  assert.ok(Number.isInteger(count));
+  entries.set(name.replace(/^\.\//,''), { mode:parseInt(field(100,8),8), data:tar.subarray(offset+512,offset+512+count) });
+  offset += 512 + Math.ceil(count / 512) * 512;
+}
+for (const name of ['app/package.json','app/LICENSE','app/NODEJS-LICENSE','app/ICLOUDPD-LICENSE',
+  'app/node_modules/nodemailer/LICENSE','app/src/server.js','app/src/monitor.js','app/public/index.html','.qpkg_icon.gif',
+  'iCloudPhotosBackup.sh','bin/node','bin/icloudpd']) {
+  assert.ok(entries.get(name)?.data.length, 'Missing ' + name);
+}
+const version = require('../package.json').version;
+assert.equal(JSON.parse(entries.get('app/package.json').data).version,version);
+assert.equal(path.basename(pkg),'iCloudPhotosBackup_' + version + '_x86_64.qpkg');
+for (const name of ['iCloudPhotosBackup.sh','bin/node','bin/icloudpd']) assert.ok(entries.get(name).mode & 0o111,name);
+for (const name of ['bin/node','bin/icloudpd']) {
+  const elf = entries.get(name).data;
+  assert.equal(elf.toString('ascii',1,4),'ELF');
+  assert.equal(elf.readUInt16LE(18),62);
+}
+assert.equal(crypto.createHash('sha256').update(entries.get('bin/icloudpd').data).digest('hex'),
+  '21cf6a53df8b93ba01f2547f4b390bd54b6989ff2ff642a4ed2e6418cd77e746');
+console.log('Verified QDK payload, version, runtime architecture, engine checksum and license files.');

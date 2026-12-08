@@ -1,0 +1,272 @@
+'use strict';
+const de = {
+  subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
+  backupStatus:'Sicherungsstatus', add:'+ Konto', edit:'Kontoeinstellungen', name:'Anzeigename', folder:'Sicherungsordner', browse:'Durchsuchen …',
+  interval:'Sicherungsintervall (Minuten)', free:'Freier Mindestplatz (MiB)', layout:'Ordnerstruktur', month:'Jahr/Monat', day:'Jahr/Monat/Tag',
+  year:'Jahr', flat:'Keine Unterordner', library:'Mediathek-ID (optional)', enabled:'Aktiviert', adp:'Erweiterter Datenschutz (ADP)',
+  save:'Speichern', close:'Schließen', sender:'Absender', recipient:'Empfänger', user:'Benutzername', smtpPassword:'SMTP-Passwort (optional bei Änderung)',
+  successMail:'Erfolgreiche Sicherungen melden', tls:'Direktes TLS (sonst STARTTLS)', testMail:'Test-E-Mail senden', testWatchdog:'Watchdog prüfen', pick:'Sicherungsordner auswählen',
+  up:'Übergeordneter Ordner', choose:'Ordner verwenden', appleLogin:'Apple-Anmeldung', submit:'Bestätigen', password:'Apple-Passwort',
+  code:'Sechsstelliger Bestätigungscode', run:'Jetzt sichern', renew:'Anmeldung erneuern', sign:'Anmelden', modify:'Bearbeiten',
+  success:'Sicherung erfolgreich', ready:'Bereit', disabled:'Deaktiviert', error:'Fehler', auth:'Anmeldung erforderlich', running:'Sicherung läuft',
+  photos:'Fotos', videos:'Videos', files:'Dateien', size:'Speicherverbrauch', latest:'Letzte erfolgreiche Sicherung', next:'Nächste Sicherung',
+  newFiles:'Neue Dateien', noAccounts:'Noch keine Konten eingerichtet.', loginCheck:'Anmeldung wird geprüft …', confirm:'Gespeicherte Apple-Sitzung für dieses Konto verwerfen?',
+  noIssues:'Keine Probleme erkannt.', notChecked:'Noch keine Watchdog-Prüfung.', saved:'Gespeichert.', mailSent:'Test-E-Mail wurde vom SMTP-Server angenommen.',
+  errors:{reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
+    invalid:'Eingaben prüfen.', overlap:'Sicherungsordner dürfen sich nicht überschneiden.', locked:'Apple-ID, Ziel, Ordnerstruktur und Mediathek sind nach dem ersten Start fest. Richte für eine neue Ablage ein separates Konto ein.',
+    busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
+    smtpMissing:'Bitte SMTP-Einstellungen speichern.', smtpFailed:'SMTP-Verbindung oder Zustellung fehlgeschlagen.', https:'Öffne die App über den HTTPS-Zugang von QTS.',
+    unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
+    interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
+    partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.'}
+};
+const en = {
+  subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
+  backupStatus:'Backup status', add:'+ Account', edit:'Account settings', name:'Display name', folder:'Backup folder', browse:'Browse …',
+  interval:'Backup interval (minutes)', free:'Minimum free space (MiB)', layout:'Folder layout', month:'Year/Month', day:'Year/Month/Day',
+  year:'Year', flat:'No subfolders', library:'Library ID (optional)', enabled:'Enabled', adp:'Advanced Data Protection (ADP)',
+  save:'Save', close:'Close', sender:'Sender', recipient:'Recipient', user:'Username', smtpPassword:'SMTP password (optional when editing)',
+  successMail:'Notify on successful backups', tls:'Implicit TLS (otherwise STARTTLS)', testMail:'Send test email', testWatchdog:'Test watchdog', pick:'Choose a backup folder',
+  up:'Parent folder', choose:'Use folder', appleLogin:'Apple sign-in', submit:'Submit', password:'Apple password',
+  code:'Six-digit verification code', run:'Back up now', renew:'Renew sign-in', sign:'Sign in', modify:'Edit',
+  success:'Backup successful', ready:'Ready', disabled:'Disabled', error:'Error', auth:'Sign-in required', running:'Backup running',
+  photos:'Photos', videos:'Videos', files:'Files', size:'Storage used', latest:'Last successful backup', next:'Next backup',
+  newFiles:'New files', noAccounts:'No accounts configured.', loginCheck:'Checking sign-in …', confirm:'Discard the saved Apple session for this account?',
+  noIssues:'No issues found.', notChecked:'No watchdog check yet.', saved:'Saved.', mailSent:'The SMTP server accepted the test email.',
+  errors:{reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
+    invalid:'Check the entered values.', overlap:'Backup folders must not overlap.', locked:'Apple ID, destination, layout and library are fixed after the first run. Set up a separate profile for a new destination.',
+    busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
+    smtpMissing:'Save the SMTP settings first.', smtpFailed:'SMTP connection or delivery failed.', https:'Open the app through QTS over HTTPS.',
+    unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
+    interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
+    partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.'}
+};
+const byId = id => document.getElementById(id);
+let language = localStorage.getItem('language') === 'en' ? 'en' : 'de';
+const t = key => (language === 'de' ? de : en)[key] || key;
+const date = value => value ? new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Berlin', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' }).format(value) : '–';
+const num = value => Intl.NumberFormat(language).format(value);
+const bytes = value => {
+  const units = ['B','KiB','MiB','GiB','TiB'];
+  const unit = Math.min(4, Math.floor(Math.log(Math.max(1,value))/Math.log(1024)));
+  return Intl.NumberFormat(language,{ maximumFractionDigits:2 }).format(value / 1024 ** unit) + ' ' + units[unit];
+};
+let overview = null;
+let folderState = null;
+let authId = null;
+let authKind = null;
+let smtpLoaded = false;
+
+function el(tag, content, cls) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (cls) node.className = cls;
+  return node;
+}
+function button(label, fn) {
+  const node = el('button', t(label));
+  node.type = 'button';
+  node.onclick = () => execute(fn);
+  return node;
+}
+function notice(text) {
+  const node = byId('notice');
+  node.textContent = text;
+  node.hidden = !text;
+}
+async function execute(work) {
+  try { notice(''); await work(); }
+  catch (error) { notice(t('errors')[error.message] || t('errors').unavailable); }
+}
+async function call(route, data) {
+  const headers = { 'X-IPB-Token':token };
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(apiRoot + route, { headers, method:data === undefined ? 'GET' : 'POST',
+    body:data === undefined ? undefined : JSON.stringify(data), cache:'no-store' });
+  const result = await res.json();
+  if (!res.ok) throw Error(result.error);
+  return result;
+}
+function show(view) {
+  for (const nav of document.querySelectorAll('nav button')) {
+    const current = nav.dataset.view === view;
+    nav.setAttribute('aria-current', current ? 'page' : 'false');
+    byId(nav.dataset.view).hidden = !current;
+  }
+}
+function edit(account = {}) {
+  const form = byId('accountForm');
+  const defaults = { id:'', name:'', appleId:'', folder:'', minutes:360, freeMiB:1024, layout:'month', library:'', enabled:true, adp:false, xmp:false };
+  for (const [key,value] of Object.entries({ ...defaults, ...account })) {
+    const field = form.elements.namedItem(key);
+    if (!field) continue;
+    if (field.type === 'checkbox') field.checked = value;
+    else field.value = value;
+  }
+  form.hidden = false;
+  form.elements.namedItem('name').focus();
+}
+function renderAuth() {
+  const dialog = byId('authDialog');
+  if (!dialog.open) return;
+  const account = overview.accounts.find(item => item.id === authId);
+  if (!account || !['auth','running'].includes(account.status)) return dialog.close();
+  const kind = { need_password:'password', need_mfa:'code' }[account.auth];
+  const field = byId('authForm').elements.namedItem('secret');
+  const message = account.authError ? t('errors').authState : t('loginCheck');
+  byId('authMessage').textContent = account.name + ' · ' + (kind && !account.authError ? t('appleLogin') : message);
+  byId('authForm').hidden = !kind;
+  if (kind && kind !== authKind) {
+    authKind = kind;
+    field.value = '';
+    field.type = kind === 'password' ? 'password' : 'text';
+    field.autocomplete = kind === 'code' ? 'one-time-code' : 'current-password';
+    field.inputMode = kind === 'code' ? 'numeric' : 'text';
+    field.pattern = kind === 'code' ? '[0-9]{6}' : '.+';
+    byId('authLabel').textContent = t(kind);
+    field.focus();
+  }
+}
+async function action(account, name) {
+  await call(name, { id:account.id });
+  await refresh();
+}
+function login(account) {
+  authId = account.id;
+  authKind = null;
+  byId('authDialog').showModal();
+  renderAuth();
+}
+function line(account, settings) {
+  const row = el('article',undefined,'row');
+  const left = el('div');
+  const title = el('h3',account.name + ' ');
+  title.append(el('span', t(account.status), 'badge ' + account.status));
+  left.append(title);
+  if (settings) left.append(el('div',account.appleId + ' · ' + account.folder,'detail'));
+  else {
+    const totals = account.totals || {};
+    left.append(el('div',[
+      t('latest') + ' ' + date(account.last), t('next') + ' ' + date(account.next),
+      t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0), t('newFiles') + ' ' + num(account.downloaded)
+    ].join(' · '),'detail'));
+    if (account.error) left.append(el('div',t('errors')[account.error] || t(account.error),'detail'));
+    if (account.status === 'running') {
+      const meter = el('progress'); meter.max = 100; if (account.progress) meter.value = account.progress;
+      meter.setAttribute('aria-label',t('running')); left.append(meter);
+    }
+  }
+  const actions = el('div',undefined,'actions');
+  if (settings) {
+    const modify = button('modify',() => edit(account));
+    modify.disabled = ['running','auth'].includes(account.status) && account.auth !== 'required';
+    actions.append(modify);
+  }
+  const moving = account.status === 'running' || (account.status === 'auth' && account.auth !== 'required');
+  if (account.enabled && !moving) {
+    actions.append(button('run',() => action(account,'run')),button('renew',async () => {
+      if (confirm(t('confirm'))) { await action(account,'renew'); login(account); }
+    }));
+  }
+  if (account.status === 'auth' && moving) actions.append(button('sign',() => login(account)));
+  row.append(left,actions);
+  return row;
+}
+function render() {
+  const accounts = overview.accounts;
+  const totals = accounts.reduce((sum, item) => {
+    for (const key of Object.keys(sum)) sum[key] += item.totals?.[key] || 0;
+    return sum;
+  },{photos:0,videos:0,bytes:0});
+  const overall = ['error','auth','running','success','ready','disabled'].find(key => accounts.some(item => item.status === key)) || 'ready';
+  byId('summary').replaceChildren(...[
+    [t('backupStatus'),t(overall),'badge '+overall],[t('photos'),num(totals.photos)],[t('videos'),num(totals.videos)],[t('size'),bytes(totals.bytes)]
+  ].map(([label,value,cls]) => {
+    const metric = el('div',undefined,'metric');
+    metric.append(el('span',label),el('strong',value,cls)); return metric;
+  }));
+  byId('status').replaceChildren(...(accounts.length ? accounts.map(account => line(account,false)) : [el('p',t('noAccounts'))]));
+  byId('accountList').replaceChildren(...(accounts.length ? accounts.map(account => line(account,true)) : [el('p',t('noAccounts'))]));
+  byId('version').textContent = 'iCloud Photos Backup ' + overview.version + ' · iCloudPD ' + overview.engine;
+  const watchdog = overview.watchdog;
+  byId('health').textContent = watchdog.checked ? date(watchdog.checked) + ' · ' + (watchdog.findings.join(' / ') || t('noIssues')) : t('notChecked');
+  if (watchdog.mailError) byId('health').append(el('p',t('errors').smtpFailed));
+  if (!smtpLoaded) {
+    const form = byId('smtpForm');
+    for (const key of ['host','port','secure','success','from','to','user']) {
+      const field = form.elements.namedItem(key);
+      if (field.type === 'checkbox') field.checked = overview.smtp[key] || false;
+      else field.value = overview.smtp[key] ?? (key === 'port' ? 587 : '');
+    }
+    smtpLoaded = true;
+  }
+  renderAuth();
+}
+let refreshing = false;
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try { overview = await call('overview'); render(); }
+  finally { refreshing = false; }
+}
+async function folders(path) {
+  folderState = await call('folders' + (path ? '?path=' + encodeURIComponent(path) : ''));
+  byId('current').textContent = folderState.current;
+  byId('up').disabled = !folderState.parent;
+  byId('choose').disabled = !folderState.selectable;
+  byId('folderList').replaceChildren(...folderState.folders.map(folder => {
+    const node = button('',() => folders(folder.path)); node.textContent = folder.name; return node;
+  }));
+  if (!byId('folders').open) byId('folders').showModal();
+}
+function translate() {
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  if (overview) render();
+}
+byId('lang').value = language;
+byId('lang').onchange = event => { language = event.target.value; localStorage.setItem('language',language); translate(); };
+for (const node of document.querySelectorAll('nav button')) node.onclick = () => show(node.dataset.view);
+byId('add').onclick = () => edit();
+byId('closeEdit').onclick = () => { byId('accountForm').hidden = true; };
+byId('browse').onclick = () => execute(() => folders(byId('accountForm').elements.namedItem('folder').value));
+byId('up').onclick = () => execute(() => folders(folderState.parent));
+byId('cancelFolder').onclick = () => byId('folders').close();
+byId('choose').onclick = () => {
+  byId('accountForm').elements.namedItem('folder').value = folderState.current;
+  byId('folders').close();
+};
+byId('accountForm').onsubmit = event => {
+  event.preventDefault();
+  const payload = Object.fromEntries(new FormData(event.currentTarget));
+  for (const key of ['enabled','adp','xmp']) payload[key] = payload[key] === 'on';
+  for (const key of ['minutes','freeMiB']) payload[key] = Number(payload[key]);
+  execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
+};
+byId('smtpForm').onsubmit = event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const payload = Object.fromEntries(new FormData(form));
+  payload.port = Number(payload.port);
+  payload.secure = payload.secure === 'on';
+  payload.success = payload.success === 'on';
+  form.elements.namedItem('password').value = '';
+  execute(async () => { await call('smtp',payload); smtpLoaded = false; notice(t('saved')); await refresh(); });
+};
+byId('testMail').onclick = () => execute(async () => { await call('testmail',{}); notice(t('mailSent')); });
+byId('testWatchdog').onclick = () => execute(async () => {
+  const { findings } = await call('testwatchdog',{}); notice(findings.join('\n') || t('noIssues'));
+});
+byId('closeAuth').onclick = () => byId('authDialog').close();
+byId('authDialog').onclose = () => { byId('authForm').reset(); };
+byId('authForm').onsubmit = event => {
+  event.preventDefault();
+  const field = event.currentTarget.elements.namedItem('secret');
+  const value = field.value; field.value = '';
+  execute(async () => {
+    await call(authKind,{ id:authId,value });
+    await refresh();
+  });
+};
+translate(); show('dashboard'); execute(refresh);
+setInterval(() => refresh().catch(() => {}), 2500);

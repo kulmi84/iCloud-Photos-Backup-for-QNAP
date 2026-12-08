@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iCloud Photos Backup for QNAP</title><style nonce="%%NONCE%%">%%STYLE%%</style></head>
+<body><main>
+<header>%%LOGO%%<div><h1>iCloud Photos Backup</h1><p data-t="subtitle"></p></div>
+<label class="language"><span class="sr" data-t="language"></span><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
+<nav aria-label="iCloud Photos Backup"><button data-view="dashboard" data-t="dashboard"></button><button data-view="accounts" data-t="accounts"></button><button data-view="notifications" data-t="notifications"></button></nav>
+<p id="notice" role="status" hidden></p>
+<section id="dashboard"><div id="summary" class="summary"></div><div class="card"><h2 data-t="backupStatus"></h2><div id="status"></div></div></section>
+<section id="accounts" hidden><div class="card"><div class="heading"><h2 data-t="accounts"></h2><button id="add" data-t="add"></button></div><div id="accountList"></div></div>
+<form id="accountForm" class="card" hidden><h2 data-t="edit"></h2><input name="id" type="hidden"><div class="fields">
+<label><span data-t="name"></span><input name="name" maxlength="80" required></label>
+<label><span>Apple-ID</span><input name="appleId" type="email" required></label>
+<label class="wide"><span data-t="folder"></span><span class="inline"><input name="folder" required readonly><button type="button" id="browse" data-t="browse"></button></span></label>
+<label><span data-t="interval"></span><input name="minutes" type="number" min="15" max="43200" required></label>
+<label><span data-t="free"></span><input name="freeMiB" type="number" min="64" max="1048576" required></label>
+<label><span data-t="layout"></span><select name="layout"><option value="month" data-t="month"></option><option value="day" data-t="day"></option><option value="year" data-t="year"></option><option value="flat" data-t="flat"></option></select></label>
+<label><span data-t="library"></span><input name="library" placeholder="PrimarySync"></label>
+</div><div class="checks"><label><input name="enabled" type="checkbox"><span data-t="enabled"></span></label>
+<label><input name="adp" type="checkbox"><span data-t="adp"></span></label>
+<label><input name="xmp" type="checkbox"><span>XMP</span></label></div>
+<button class="primary" data-t="save"></button><button type="button" id="closeEdit" data-t="close"></button></form></section>
+<section id="notifications" hidden><form id="smtpForm" class="card"><h2>SMTP</h2><div class="fields">
+<label><span>SMTP-Host</span><input name="host"></label><label><span>Port</span><input name="port" type="number" min="1" max="65535"></label>
+<label><span data-t="sender"></span><input name="from" type="email"></label><label><span data-t="recipient"></span><input name="to" type="email"></label>
+<label><span data-t="user"></span><input name="user" autocomplete="off"></label><label><span data-t="smtpPassword"></span><input name="password" type="password" autocomplete="new-password"></label>
+</div><div class="checks"><label><input type="checkbox" name="secure"><span data-t="tls"></span></label><label><input type="checkbox" name="success"><span data-t="successMail"></span></label></div>
+<button class="primary" data-t="save"></button><button id="testMail" type="button" data-t="testMail"></button></form>
+<div class="card"><div class="heading"><h2>Watchdog</h2><button id="testWatchdog" data-t="testWatchdog"></button></div><div id="health"></div></div></section>
+<footer id="version"></footer></main>
+<dialog id="folders"><h2 data-t="pick"></h2><div class="heading"><button id="up" data-t="up"></button><code id="current"></code></div>
+<div id="folderList"></div><div class="actions"><button id="cancelFolder" data-t="close"></button><button class="primary" id="choose" data-t="choose"></button></div></dialog>
+<dialog id="authDialog"><h2 data-t="appleLogin"></h2><p id="authMessage"></p><form id="authForm">
+<label><span id="authLabel"></span><input name="secret" required></label><div class="actions"><button type="button" id="closeAuth" data-t="close"></button><button class="primary" data-t="submit"></button></div></form></dialog>
+<script nonce="%%NONCE%%">%%SCRIPT%%</script></body></html>

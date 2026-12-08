@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+out="$root/build/iCloudPhotosBackup"
+: "${NODE_BIN:?Path to the pinned Linux node executable}"
+: "${ENGINE_BIN:?Path to the pinned Linux icloudpd executable}"
+: "${NODE_LICENSE:?Path to the Node release LICENSE}"
+test -s "$NODE_BIN" && test -s "$ENGINE_BIN" && test -s "$NODE_LICENSE"
+test -f "$root/node_modules/nodemailer/LICENSE"
+printf '%s  %s\n' 21cf6a53df8b93ba01f2547f4b390bd54b6989ff2ff642a4ed2e6418cd77e746 "$ENGINE_BIN" | sha256sum -c -
+mkdir -p "$out/shared/app" "$out/x86_64/bin" "$out/icons"
+cp "$root/qpkg/qpkg.cfg" "$out/"
+cp "$root/qpkg/shared/iCloudPhotosBackup.sh" "$out/shared/"
+cp "$root/qpkg/icons/"*.png "$out/icons/"
+cp -R "$root/public" "$root/src" "$out/shared/app/"
+cp "$root/package.json" "$root/LICENSE" "$root/ICLOUDPD-LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$out/shared/app/"
+mkdir -p "$out/shared/app/node_modules"
+cp -R "$root/node_modules/nodemailer" "$out/shared/app/node_modules/"
+cp "$NODE_LICENSE" "$out/shared/app/NODEJS-LICENSE"
+cp "$NODE_BIN" "$out/x86_64/bin/node"
+cp "$ENGINE_BIN" "$out/x86_64/bin/icloudpd"
+chmod 755 "$out/shared/iCloudPhotosBackup.sh" "$out/x86_64/bin/node" "$out/x86_64/bin/icloudpd"
+printf '%s\n' '# QDK handles the application lifecycle via iCloudPhotosBackup.sh.' > "$out/package_routines"
