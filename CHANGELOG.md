@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19 · 2026-12-08
+
+- Add a black outline to the cloud in the app header.
+
 ## 0.1.18 · 2026-12-08
 
 - Compare expected and inspected iCloud media items with the archive file count per backup profile.

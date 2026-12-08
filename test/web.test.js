@@ -42,6 +42,7 @@ test('web settings are guarded, isolated and persisted', async t => {
     assert.match(logo, />iCloud<\/text>/);
     assert.match(logo, />Fotos Backup<\/text>/);
     assert.doesNotMatch(logo, /<rect\b/);
+    assert.match(logo, /<path d="M28 103[^"]+" fill="#fff" stroke="#000"/);
     const token = html.match(/const token="([0-9a-f]{64})"/)[1];
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);
     assert.equal((await fetch(url + '/api/overview')).status,403);
