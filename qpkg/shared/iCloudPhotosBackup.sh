@@ -72,6 +72,11 @@ start_service() {
     enabled || return 1
     mkdir -p "$IPB_DATA" && chmod 700 "$IPB_DATA" || return 1
     rotate
+    volume="$(df -P "$install_dir" | awk 'NR == 2 { print $NF }')"
+    case "$volume" in ''|/|/tmp|/mnt/HDA_ROOT) echo 'QPKG storage volume unavailable.' >> "$log"; return 1;; esac
+    TMPDIR="$install_dir/.runtime-tmp"
+    mkdir -p "$TMPDIR" && [ ! -L "$TMPDIR" ] && chmod 700 "$TMPDIR" || return 1
+    export TMPDIR
     version="$("$node" -p 'require(process.argv[1]).version' "$install_dir/app/package.json" 2>> "$log")" || return 1
     if [ -f "$pidfile" ] && ours "$(cat "$pidfile")"; then
         health && { cron_update add; return $?; }

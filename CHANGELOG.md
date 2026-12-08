@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 · 2026-12-08
+
+- Use the approved monochrome cloud logo with the GitHub gear in the app header and QTS icons.
+
+## 0.1.3 · 2026-12-08
+
+- Use a private temporary directory on the QPKG installation volume for the iCloudPD Linux launcher, including the startup version check.
+
 ## 0.1.2 · 2026-12-08
 
 - Monochrome vector logo and high-resolution QTS icons.
