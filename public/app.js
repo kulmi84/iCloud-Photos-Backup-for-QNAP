@@ -32,6 +32,7 @@ const de = {
     appleNetwork:'Der iCloud-Dienst war während des Laufs nicht erreichbar.',
     appleDownload:'iCloudPD konnte mindestens eine Datei nicht vollständig laden oder schreiben.',
     engineArgs:'iCloudPD hat seine Startoptionen oder eine Eingabe abgelehnt.',
+    archivePermissions:'Die Rechte des Zielordners konnten nicht übernommen werden.',
     interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
@@ -68,6 +69,7 @@ const en = {
     appleNetwork:'iCloud was unreachable during the run.',
     appleDownload:'iCloudPD could not download or write at least one complete file.',
     engineArgs:'iCloudPD rejected its arguments or input.',
+    archivePermissions:'Could not inherit the destination folder permissions.',
     interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
     partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.', portBridge:'iCloudPD did not open its private sign-in port.'}
 };

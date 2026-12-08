@@ -2,6 +2,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const execute = promisify(execFile);
 
 const data = path.resolve(process.env.IPB_DATA || 'data');
 const qnap = process.env.IPB_QNAP === '1';
@@ -94,6 +97,62 @@ async function* walk(directory, relative = '') {
   }
 }
 
+
+async function inheritPermissions(parent, entry) {
+  if (!qnap) return;
+  try {
+    await execute(process.env.IPB_ARCHIVE_PERMISSIONS, [parent, entry], { timeout: 10000 });
+  } catch {
+    throw Error('archivePermissions');
+  }
+}
+
+function sameInode(left, right) {
+  return left.ino === right.ino && left.dev === right.dev;
+}
+
+function legacyMode(stat, mode) {
+  return stat.uid === process.geteuid() && (stat.mode & 0o7777) === mode;
+}
+
+async function repairLegacyPermissions(working, archive, cancelled) {
+  if (!qnap) return;
+  const repaired = new Set();
+  for await (const name of walk(working)) {
+    if (cancelled()) throw Error('interrupted');
+    if (name.endsWith('.part')) continue;
+    const source = path.join(working, name);
+    const target = path.join(archive, name);
+    const parentNames = path.dirname(name).split(path.sep).filter(part => part !== '.');
+    const ancestors = [];
+    let folder = archive;
+    for (const part of parentNames) {
+      folder = path.join(folder, part);
+      const dir = await fs.lstat(folder).catch(error => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      if (!dir) break;
+      if (!dir.isDirectory()) throw Error('symlink');
+      ancestors.push({ folder, dir });
+    }
+    if (ancestors.length !== parentNames.length) continue;
+    const targetStat = await fs.lstat(target).catch(error => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (!targetStat?.isFile()) continue;
+    if (!sameInode(await fs.stat(source), targetStat)) continue;
+    for (const { folder, dir } of ancestors) {
+      if (!repaired.has(folder) && legacyMode(dir, 0o700)) {
+        await inheritPermissions(path.dirname(folder), folder);
+        repaired.add(folder);
+      }
+    }
+    if (legacyMode(targetStat, 0o600)) await inheritPermissions(path.dirname(target), target);
+  }
+}
+
 async function publish(working, archive, cancelled = () => false) {
   const totals = { photos: 0, videos: 0, files: 0, bytes: 0, newFiles: 0, partial: 0, conflicts: 0 };
   for await (const name of walk(working)) {
@@ -106,7 +165,17 @@ async function publish(working, archive, cancelled = () => false) {
     const parents = path.dirname(name).split(path.sep).filter(part => part !== '.');
     for (const part of parents) {
       folder = path.join(folder, part);
-      await fs.mkdir(folder).catch(error => { if (error.code !== 'EEXIST') throw error; });
+      const created = await fs.mkdir(folder, { mode: 0o700 }).then(() => true, error => {
+        if (error.code === 'EEXIST') return false;
+        throw error;
+      });
+      if (created) {
+        try { await inheritPermissions(path.dirname(folder), folder); }
+        catch (error) {
+          await fs.rmdir(folder).catch(() => {});
+          throw error;
+        }
+      }
       if (!(await fs.lstat(folder)).isDirectory()) throw Error('symlink');
     }
     const target = path.join(folder, path.basename(name));
@@ -115,15 +184,31 @@ async function publish(working, archive, cancelled = () => false) {
     const sidecar = /\.xmp$/i.test(name);
     let targetStat;
     try {
-      if (sidecar) await fs.copyFile(source, target, require('node:fs').constants.COPYFILE_EXCL);
-      else await fs.link(source, target);
+      if (sidecar && qnap) {
+        const temporary = path.join(folder, '.icloud-backup-' + randomUUID());
+        try {
+          await fs.copyFile(source, temporary, require('node:fs').constants.COPYFILE_EXCL);
+          await inheritPermissions(folder, temporary);
+          await fs.link(temporary, target);
+        } finally { await fs.rm(temporary, { force: true }); }
+      } else if (sidecar) {
+        await fs.copyFile(source, target, require('node:fs').constants.COPYFILE_EXCL);
+      } else {
+        const existing = await fs.lstat(target).catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (existing) throw Object.assign(Error('Archive file exists'), { code: 'EEXIST' });
+        await inheritPermissions(folder, source);
+        await fs.link(source, target);
+      }
       targetStat = stat;
       totals.newFiles++;
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       targetStat = await fs.lstat(target);
       if (!targetStat.isFile()) throw Error('symlink');
-      if (!sidecar && (stat.ino !== targetStat.ino || stat.dev !== targetStat.dev)) totals.conflicts++;
+      if (!sidecar && !sameInode(stat, targetStat)) totals.conflicts++;
     }
     totals.files++;
     totals.bytes += targetStat.size;
@@ -133,4 +218,4 @@ async function publish(working, archive, cancelled = () => false) {
   return totals;
 }
 
-module.exports = { data, qnap, root, read, write, shares, destination, listFolders, checkFolder, publish, inside };
+module.exports = { data, qnap, root, read, write, shares, destination, listFolders, checkFolder, publish, repairLegacyPermissions, inside };

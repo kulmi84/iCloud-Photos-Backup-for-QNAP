@@ -8,6 +8,7 @@ install_dir="$(/sbin/getcfg "$package" Install_Path -f "$qpkg_conf")"
 export IPB_QNAP=1
 export IPB_DATA=/etc/config/iCloudPhotosBackup
 export IPB_PORT_BRIDGE="$install_dir/bin/worker-port.so"
+export IPB_ARCHIVE_PERMISSIONS="$install_dir/bin/archive-permissions"
 export IPB_ENGINE="$install_dir/bin/icloudpd"
 export TZ=Europe/Berlin
 node="$install_dir/bin/node"

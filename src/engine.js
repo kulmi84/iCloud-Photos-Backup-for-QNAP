@@ -124,6 +124,7 @@ async function run(account, job) {
   const completion = { complete: false, indexing: false, failure: null };
   let diagnosis = null;
   let exitCode = null;
+  let permissionsVersion = previous.permissionsVersion;
   let appleCode = null;
   let phase = 'starting';
   try {
@@ -133,6 +134,10 @@ async function run(account, job) {
     await privateDir(working);
     const cookies = path.join(store.data, 'session-' + account.id);
     await privateDir(cookies);
+    if (!permissionsVersion) {
+      await store.repairLegacyPermissions(working, archive, () => job.cancelled);
+      permissionsVersion = 1;
+    }
     if (store.qnap && !portBridge) throw Error('portBridge');
     job.port = await available(job.host, portBridge ? 0 : 8080);
     if (job.cancelled) throw Error('interrupted');
@@ -227,14 +232,14 @@ async function run(account, job) {
       if (!error) result = 'success';
     }
   } catch (cause) {
-    if (['space', 'folder', 'symlink', 'interrupted', 'portBridge'].includes(cause.message)) error = cause.message;
+    if (['space', 'folder', 'symlink', 'interrupted', 'portBridge', 'archivePermissions'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
     else if (cause.code === 'ENOSPC') error = 'space';
     else if (cause.code === 'EADDRINUSE') error = 'port';
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
-  next = { ...next, result, error, exitCode, appleCode, phase, auth: null, finished: now, failures, totals: totals || previous.totals,
+  next = { ...next, result, error, exitCode, appleCode, phase, permissionsVersion, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
     next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
   await store.write(stateFile(account), next);

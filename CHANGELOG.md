@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15 · 2026-12-08
+
+- Inherit QNAP destination permissions for published media and repair legacy permissions of identified archive hard links on the first run.
+
 ## 0.1.14 · 2026-12-08
 
 - Show the full cloud and gear wordmark in the app header on a transparent background.
