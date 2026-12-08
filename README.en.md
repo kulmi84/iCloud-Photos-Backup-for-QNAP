@@ -1,6 +1,6 @@
 # iCloud Photos Backup for QNAP
 
-[Deutsch](README.md) · [Installation](docs/INSTALL.md#installation-en) · [User guide](docs/USER-GUIDE.md#user-guide-en) · [Verification](docs/VERIFICATION.md)
+[Download QPKG](https://github.com/kulmi84/iCloud-Photos-Backup-for-QNAP/releases/latest) · [Deutsch](README.md) · [Installation](docs/INSTALL.md#installation-en) · [User guide](docs/USER-GUIDE.md#user-guide-en) · [Verification](docs/VERIFICATION.md)
 
 Version 0.1.27 backs up photos and videos for independent Apple accounts on a QNAP TS-673A running QTS 5.2.x. The QPKG bundles iCloudPD 1.35.0 and Node.js. Open the app through the QTS HTTPS interface.
 
@@ -10,6 +10,16 @@ Version 0.1.27 backs up photos and videos for independent Apple accounts on a QN
 - Cloud deletions leave local archives intact. The app never deletes cloud content.
 - Enter the password and two-factor code in the browser. Account-specific session tokens are kept in a private NAS directory.
 
-The local package, automated app tests, and concurrent iCloudPD password prompts were checked. Installation and end-to-end testing against Apple on QTS 5.2.x are pending. See the [verification record](docs/VERIFICATION.md).
+The local package and automated app tests were checked. Successful backups for a personal and a shared library were observed on a TS-673A. The full acceptance checklist for other QTS and account configurations remains open. See the [verification record](docs/VERIFICATION.md).
+
+## Screenshots
+
+The screenshots show fictional accounts and backup runs.
+
+![Dashboard with backup history, library counts and schedule](docs/images/dashboard.png)
+
+![Account settings with a daily start time and a destination folder](docs/images/account-settings.png)
+
+[App icon](docs/images/app-icon.png)
 
 Copyright © 2026 Marcin Kulmaczewski (kulmi84). [MIT license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
