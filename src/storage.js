@@ -48,11 +48,11 @@ async function shares() {
   return results;
 }
 
-async function destination(input) {
+async function destination(input, allowShareRoot = false) {
   if (typeof input !== 'string' || !path.isAbsolute(input) || input.includes('\0')) throw Error('folder');
   const location = path.resolve(input);
   const share = (await shares()).find(item => inside(location, item.path));
-  if (!share || (qnap && location === share.path)) throw Error('folder');
+  if (!share || (qnap && !allowShareRoot && location === share.path)) throw Error('folder');
   let current = share.real;
   const relative = path.relative(share.path, location);
   for (const part of relative ? relative.split(path.sep) : []) {
@@ -65,14 +65,14 @@ async function destination(input) {
 
 async function listFolders(input = root) {
   if (path.resolve(input) === root && qnap) {
-    return { current: root, parent: null, selectable: false,
+    return { current: root, parent: null, selectable: false, canCreate: false,
       folders: (await shares()).map(({ name, path }) => ({ name, path })) };
   }
   const current = path.resolve(input);
   const share = (await shares()).find(item => item.path === current);
   const real = share?.real || await destination(current);
   const entries = await fs.readdir(real, { withFileTypes: true });
-  return { current, parent: current === root ? null : path.dirname(current), selectable: !qnap || !share,
+  return { current, parent: current === root ? null : path.dirname(current), selectable: !qnap || !share, canCreate: true,
     folders: entries.filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
       .map(entry => ({ name: entry.name, path: path.join(current, entry.name) }))
       .sort((a, b) => a.name.localeCompare(b.name, 'de')) };
@@ -105,6 +105,25 @@ async function inheritPermissions(parent, entry) {
   } catch {
     throw Error('archivePermissions');
   }
+}
+
+async function createFolder(input, name) {
+  if (typeof name !== 'string' || name !== name.trim() || !name || name.startsWith('.') ||
+      name.endsWith('.') || Buffer.byteLength(name) > 255 || /[\\/:*?"<>|\x00-\x1f]/.test(name) ||
+      /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name)) throw Error('folderName');
+  const parent = await destination(input, true);
+  const target = path.join(parent, name);
+  try { await fs.mkdir(target, { mode: qnap ? 0o700 : 0o777 }); }
+  catch (error) {
+    if (error.code === 'EEXIST') throw Error('folderExists');
+    throw error;
+  }
+  try { await inheritPermissions(parent, target); }
+  catch (error) {
+    await fs.rmdir(target).catch(() => {});
+    throw error;
+  }
+  return listFolders(path.join(input, name));
 }
 
 function sameInode(left, right) {
@@ -218,4 +237,4 @@ async function publish(working, archive, cancelled = () => false) {
   return totals;
 }
 
-module.exports = { data, qnap, root, read, write, shares, destination, listFolders, checkFolder, publish, repairLegacyPermissions, inside };
+module.exports = { data, qnap, root, read, write, shares, destination, listFolders, createFolder, checkFolder, publish, repairLegacyPermissions, inside };

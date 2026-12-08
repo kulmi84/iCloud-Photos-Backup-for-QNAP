@@ -143,6 +143,7 @@ async function route(req, res) {
     return json(res, 403, { error: 'reload' });
   }
   const input = await body(req);
+  if (uri === '/folders') return json(res, 201, await store.createFolder(input.parent, input.name));
   if (uri === '/testwarning') {
     if (!store.qnap) throw Error('qulogFailed');
     await monitor.writeQuLog('Watchdog: TESTWARNUNG – manuell ausgelöster Benachrichtigungstest.');
@@ -173,7 +174,7 @@ async function route(req, res) {
   return json(res, 200, { ok: true });
 }
 
-const errors = new Set(['busy', 'invalid', 'folder', 'overlap', 'locked', 'authState', 'https', 'qulogFailed', 'interrupted', 'engine']);
+const errors = new Set(['busy', 'invalid', 'folder', 'folderName', 'folderExists', 'archivePermissions', 'overlap', 'locked', 'authState', 'https', 'qulogFailed', 'interrupted', 'engine']);
 async function main() {
   process.umask(0o077);
   await fs.mkdir(store.data, { recursive: true, mode: 0o700 });

@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  newFolder:'Neuer Ordner', createFolder:'Anlegen', folderName:'Ordnername',
   countLegendCloud:'iCloud-Einträge: von Apple gemeldete Fotos und Videos.',
   countLegendChecked:'Geprüft: von iCloudPD verarbeitete Einträge.',
   countLegendFiles:'Archivdateien: gespeicherte Dateien. Ein Live Photo kann als Bild und Video vorliegen.',
@@ -20,7 +21,7 @@ const de = {
   photos:'Fotos', videos:'Videos', files:'Dateien', size:'Speicherverbrauch', latest:'Letzte erfolgreiche Sicherung', next:'Nächste Sicherung',
   newFiles:'Neue Dateien', noAccounts:'Noch keine Konten eingerichtet.', loginCheck:'Anmeldung wird geprüft …', confirm:'Gespeicherte Apple-Sitzung für dieses Konto verwerfen?',
   noIssues:'Keine Probleme erkannt.', notChecked:'Noch keine Watchdog-Prüfung.', saved:'Gespeichert.',
-  errors:{qulogFailed:'QuLog konnte die Warnung nicht annehmen.', reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
+  errors:{folderName:'Bitte einen gültigen Ordnernamen eingeben.', folderExists:'Diesen Ordner gibt es bereits.', qulogFailed:'QuLog konnte die Warnung nicht annehmen.', reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
     invalid:'Eingaben prüfen.', overlap:'Sicherungsordner dürfen sich nicht überschneiden.', locked:'Apple-ID, Ziel, Ordnerstruktur und Mediathek sind nach dem ersten Start fest. Richte für eine neue Ablage ein separates Konto ein.',
     busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
     https:'Öffne die App über den HTTPS-Zugang von QTS.',
@@ -43,6 +44,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  newFolder:'New folder', createFolder:'Create', folderName:'Folder name',
   countLegendCloud:'iCloud items: photos and videos reported by Apple.',
   countLegendChecked:'Checked: items processed by iCloudPD.',
   countLegendFiles:'Archive files: saved files. A Live Photo can have an image and a video.',
@@ -63,7 +65,7 @@ const en = {
   photos:'Photos', videos:'Videos', files:'Files', size:'Storage used', latest:'Last successful backup', next:'Next backup',
   newFiles:'New files', noAccounts:'No accounts configured.', loginCheck:'Checking sign-in …', confirm:'Discard the saved Apple session for this account?',
   noIssues:'No issues found.', notChecked:'No watchdog check yet.', saved:'Saved.',
-  errors:{qulogFailed:'QuLog did not accept the alert.', reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
+  errors:{folderName:'Enter a valid folder name.', folderExists:'This folder already exists.', qulogFailed:'QuLog did not accept the alert.', reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
     invalid:'Check the entered values.', overlap:'Backup folders must not overlap.', locked:'Apple ID, destination, layout and library are fixed after the first run. Set up a separate profile for a new destination.',
     busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
     https:'Open the app through QTS over HTTPS.',
@@ -97,6 +99,9 @@ const bytes = value => {
 };
 let overview = null;
 let folderState = null;
+let folderRoot = null;
+const folderCache = new Map();
+const openedFolders = new Set();
 let authId = null;
 let authKind = null;
 
@@ -304,15 +309,76 @@ async function refresh() {
   try { overview = await call('overview'); render(); }
   finally { refreshing = false; }
 }
-async function folders(path) {
-  folderState = await call('folders' + (path ? '?path=' + encodeURIComponent(path) : ''));
+async function loadFolder(path) {
+  const entry = await call('folders' + (path ? '?path=' + encodeURIComponent(path) : ''));
+  folderCache.set(entry.current, entry);
+  return entry;
+}
+function showFolders() {
   byId('current').textContent = folderState.current;
-  byId('up').disabled = !folderState.parent;
   byId('choose').disabled = !folderState.selectable;
-  byId('folderList').replaceChildren(...folderState.folders.map(folder => {
-    const node = button('',() => folders(folder.path)); node.textContent = folder.name; return node;
-  }));
-  if (!byId('folders').open) byId('folders').showModal();
+  byId('newFolder').disabled = !folderState.canCreate;
+  function branch(entry) {
+    const list = el('ul',undefined,'folder-branches');
+    for (const folder of entry.folders) {
+      const item = el('li');
+      const opened = openedFolders.has(folder.path);
+      const toggle = el('button',opened ? '▾' : '▸','folder-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', String(opened));
+      toggle.setAttribute('aria-label', folder.name);
+      toggle.onclick = () => folderAction(async () => {
+        if (opened) openedFolders.delete(folder.path);
+        else {
+          await loadFolder(folder.path);
+          openedFolders.add(folder.path);
+        }
+        showFolders();
+      });
+      const choose = el('button',folder.name,'folder-select');
+      choose.type = 'button';
+      choose.setAttribute('aria-pressed',String(folder.path === folderState.current));
+      choose.onclick = () => folderAction(async () => {
+        folderState = folderCache.get(folder.path) || await loadFolder(folder.path);
+        openedFolders.add(folder.path);
+        byId('newFolderForm').hidden = true;
+        showFolders();
+      });
+      item.append(toggle,choose);
+      if (opened && folderCache.has(folder.path)) item.append(branch(folderCache.get(folder.path)));
+      list.append(item);
+    }
+    return list;
+  }
+  byId('folderList').replaceChildren(branch(folderCache.get(folderRoot)));
+}
+async function folderAction(work) {
+  const error = byId('folderError');
+  error.textContent = '';
+  try { await work(); }
+  catch (cause) { error.textContent = t('errors')[cause.message] || t('errors').unavailable; }
+}
+async function folders(path) {
+  folderCache.clear();
+  openedFolders.clear();
+  const root = await loadFolder();
+  folderRoot = root.current;
+  folderState = root;
+  if (path && path !== folderRoot) {
+    const existing = await loadFolder(path).catch(() => null);
+    if (existing) {
+      folderState = existing;
+      let current = existing;
+      while (current.parent) {
+        openedFolders.add(current.current);
+        current = folderCache.get(current.parent) || await loadFolder(current.parent);
+      }
+    }
+  }
+  byId('folderError').textContent = '';
+  byId('newFolderForm').hidden = true;
+  showFolders();
+  byId('folders').showModal();
 }
 function translate() {
   document.documentElement.lang = language;
@@ -326,7 +392,27 @@ for (const node of document.querySelectorAll('nav button')) node.onclick = () =>
 byId('add').onclick = () => edit();
 byId('closeEdit').onclick = () => { byId('accountForm').hidden = true; };
 byId('browse').onclick = () => execute(() => folders(byId('accountForm').elements.namedItem('folder').value));
-byId('up').onclick = () => execute(() => folders(folderState.parent));
+byId('newFolder').onclick = () => {
+  byId('newFolderForm').hidden = false;
+  byId('folderName').value = '';
+  byId('folderName').placeholder = t('folderName');
+  byId('folderName').focus();
+};
+byId('newFolderForm').onsubmit = event => {
+  event.preventDefault();
+  const submit = event.currentTarget.querySelector('button');
+  const parent = folderState.current;
+  submit.disabled = true;
+  folderAction(async () => {
+    const created = await call('folders',{ parent, name:byId('folderName').value });
+    await loadFolder(parent);
+    folderCache.set(created.current, created);
+    openedFolders.add(parent);
+    folderState = created;
+    byId('newFolderForm').hidden = true;
+    showFolders();
+  }).finally(() => { submit.disabled = false; });
+};
 byId('cancelFolder').onclick = () => byId('folders').close();
 byId('choose').onclick = () => {
   byId('accountForm').elements.namedItem('folder').value = folderState.current;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23 · 2026-12-08
+
+- Add an expandable destination tree and create subfolders with inherited share permissions.
+
 ## 0.1.22 · 2026-12-08
 
 - Separate backup timestamps and add a legend for the file comparison.

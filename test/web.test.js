@@ -56,6 +56,14 @@ test('web settings are guarded, isolated and persisted', async t => {
     assert.equal((await request('account',data)).status,200);
     assert.equal((await (await request('account',data)).json()).error,'overlap');
     assert.equal((await request('folders')).status,200);
+    const created = await request('folders',{ parent:share, name:'New library' });
+    assert.equal(created.status,201);
+    const directory = path.join(share,'New library');
+    assert.equal((await created.json()).current,directory);
+    assert.equal((await fs.stat(directory)).isDirectory(),true);
+    assert.equal((await (await request('folders',{ parent:share, name:'New library' })).json()).error,'folderExists');
+    assert.equal((await (await request('folders',{ parent:share, name:'../escape' })).json()).error,'folderName');
+    assert.equal((await (await request('folders',{ parent:temp, name:'outside' })).json()).error,'folder');
     const response = await (await request('overview')).json();
     assert.equal(response.accounts[0].status,'disabled');
     assert.equal((await (await request('run',{ id:response.accounts[0].id })).json()).error,'busy');

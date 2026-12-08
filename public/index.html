@@ -42,8 +42,10 @@
 <button class="primary" data-t="save"></button><button type="button" id="closeEdit" data-t="close"></button></form></section>
 <section id="notifications" hidden><div class="card"><div class="heading"><h2>Watchdog</h2><button id="testWatchdog" data-t="testWatchdog"></button></div><div id="health"></div><p data-t="qulogHelp"></p><button id="testWarning" type="button" data-t="testWarning"></button></div></section>
 <footer id="version"></footer></main>
-<dialog id="folders"><h2 data-t="pick"></h2><div class="heading"><button id="up" data-t="up"></button><code id="current"></code></div>
-<div id="folderList"></div><div class="actions"><button id="cancelFolder" data-t="close"></button><button class="primary" id="choose" data-t="choose"></button></div></dialog>
+<dialog id="folders"><h2 data-t="pick"></h2><div class="heading"><code id="current"></code></div>
+<div id="folderList"></div>
+<form id="newFolderForm" class="inline" hidden><label class="sr" for="folderName" data-t="folderName"></label><input id="folderName" maxlength="255" required><button data-t="createFolder"></button></form>
+<div id="folderError" class="detail" role="status"></div><div class="actions"><button id="newFolder" type="button" data-t="newFolder"></button><button id="cancelFolder" data-t="close"></button><button class="primary" id="choose" data-t="choose"></button></div></dialog>
 <dialog id="authDialog"><h2 data-t="appleLogin"></h2><p id="authMessage"></p><form id="authForm">
 <label><span id="authLabel"></span><input name="secret" required></label><div class="actions"><button type="button" id="closeAuth" data-t="close"></button><button class="primary" data-t="submit"></button></div></form></dialog>
 <script nonce="%%NONCE%%">%%SCRIPT%%</script></body></html>
