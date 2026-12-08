@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · [Installation](docs/INSTALL.md#installation-en) · [User guide](docs/USER-GUIDE.md#user-guide-en) · [Verification](docs/VERIFICATION.md)
 
-Version 0.1.21 backs up photos and videos for independent Apple accounts on a QNAP TS-673A running QTS 5.2.x. The QPKG bundles iCloudPD 1.35.0 and Node.js. Open the app through the QTS HTTPS interface.
+Version 0.1.22 backs up photos and videos for independent Apple accounts on a QNAP TS-673A running QTS 5.2.x. The QPKG bundles iCloudPD 1.35.0 and Node.js. Open the app through the QTS HTTPS interface.
 
 - Configure a destination, interval, folder layout, and optional XMP sidecars for each profile.
 - Back up original media, Live Photo videos, Apple ProRAW, and both files from RAW+JPEG pairs. A shared iCloud Photo Library can be selected by its library ID.

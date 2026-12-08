@@ -1,5 +1,8 @@
 'use strict';
 const de = {
+  countLegendCloud:'iCloud-Einträge: von Apple gemeldete Fotos und Videos.',
+  countLegendChecked:'Geprüft: von iCloudPD verarbeitete Einträge.',
+  countLegendFiles:'Archivdateien: gespeicherte Dateien. Ein Live Photo kann als Bild und Video vorliegen.',
   countCloud:'iCloud-Einträge', countChecked:'Geprüft', countArchive:'Archivdateien', countConfirmed:'Vollständiger Lauf bestätigt', countUnconfirmed:'Vollständigkeit offen', countPending:'iCloud-Zahl erscheint nach dem nächsten Lauf.',
   findLibraries:'Geteilte Mediatheken suchen', addShared:'Geteilte Mediathek hinzufügen', noShared:'Apple meldet keine geteilte Mediathek für dieses Konto.', librarySearchFailed:'Mediatheken konnten nicht ermittelt werden.',
   history:'Sicherungsverlauf', schedule:'Sicherungsplan', noRuns:'Noch keine Sicherungsläufe.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
@@ -40,6 +43,9 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  countLegendCloud:'iCloud items: photos and videos reported by Apple.',
+  countLegendChecked:'Checked: items processed by iCloudPD.',
+  countLegendFiles:'Archive files: saved files. A Live Photo can have an image and a video.',
   countCloud:'iCloud items', countChecked:'Checked', countArchive:'Archive files', countConfirmed:'Full run confirmed', countUnconfirmed:'Completeness unconfirmed', countPending:'iCloud count appears after the next run.',
   findLibraries:'Find shared libraries', addShared:'Add shared library', noShared:'Apple reports no shared library for this account.', librarySearchFailed:'Could not list libraries.',
   history:'Backup history', schedule:'Backup schedule', noRuns:'No backup runs yet.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
@@ -183,20 +189,23 @@ function line(account, settings) {
   if (settings) left.append(el('div',account.appleId + ' · ' + account.folder,'detail'));
   else {
     const totals = account.totals || {};
-    const details = [t('latest') + ' ' + date(account.last), t('next') + ' ' + date(account.next),
-      t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0)];
-    if (account.downloaded > 0) details.push(t('newFiles') + ' ' + num(account.downloaded));
-    left.append(el('div',details.join(' · '),'detail'));
+    left.append(el('div', t('latest') + ' ' + date(account.last), 'detail'),
+      el('div', t('next') + ' ' + date(account.next), 'detail'));
     const inventory = account.inventory;
+    const counts = el('div', undefined, 'backup-counts');
+    const values = [t('countArchive') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0)];
+    if (inventory) values.unshift(t('countCloud') + ' ' + num(inventory.total), t('countChecked') + ' ' + num(inventory.checked));
+    if (account.downloaded > 0) values.push(t('newFiles') + ' ' + num(account.downloaded));
+    counts.append(el('div', values.join(' · '), 'detail'));
+    if (!inventory) counts.append(el('div', t('countPending'), 'detail'));
+    else if (!inventory.running) counts.append(el('div',
+      [t(inventory.confirmed ? 'countConfirmed' : 'countUnconfirmed'), date(inventory.finished)].join(' · '), 'detail'));
     if (inventory) {
-      const counts = [
-        t('countCloud') + ' ' + num(inventory.total),
-        t('countChecked') + ' ' + num(inventory.checked),
-        t('countArchive') + ' ' + num(totals.files || 0)
-      ];
-      if (!inventory.running) counts.push(t(inventory.confirmed ? 'countConfirmed' : 'countUnconfirmed'), date(inventory.finished));
-      left.append(el('div',counts.join(' · '),'detail'));
-    } else left.append(el('div', t('countPending'), 'detail'));
+      const legend = el('ul', undefined, 'count-legend detail');
+      for (const key of ['countLegendCloud', 'countLegendChecked', 'countLegendFiles']) legend.append(el('li', t(key)));
+      counts.append(legend);
+    }
+    left.append(counts);
     if (account.error) {
       const phaseLabels = { starting:'phaseStarting', apple:'phaseApple', download:'phaseDownload' };
       const details = [t('errors')[account.error] || t(account.error)];

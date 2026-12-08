@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 · 2026-12-08
+
+- Separate backup timestamps and add a legend for the file comparison.
+
 ## 0.1.21 · 2026-12-08
 
 - Increase the size of the outlined vector wordmark for clearer lettering in the app header.
