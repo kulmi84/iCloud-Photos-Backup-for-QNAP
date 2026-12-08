@@ -37,6 +37,7 @@ test('web settings are guarded, isolated and persisted', async t => {
     }
     assert.equal(page?.status,200);
     const html = await page.text();
+    assert.match(html, /<button id="closeNotice" type="button" aria-label="Schließen">×<\/button>/);
     assert.match(html, /<svg class="app-logo"[^>]+aria-hidden="true">/);
     const token = html.match(/const token="([0-9a-f]{64})"/)[1];
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);

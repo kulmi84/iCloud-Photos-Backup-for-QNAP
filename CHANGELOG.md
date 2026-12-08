@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11 · 2026-12-08
+
+- Add a close button to the notification banner.
+
 ## 0.1.10 · 2026-12-08
 
 - Use a simplified vector cloud and gear in the app header alongside the existing title.

@@ -100,7 +100,7 @@ function button(label, fn) {
 }
 function notice(text) {
   const node = byId('notice');
-  node.textContent = text;
+  byId('noticeText').textContent = text;
   node.hidden = !text;
 }
 async function execute(work) {
@@ -248,6 +248,7 @@ async function folders(path) {
 }
 function translate() {
   document.documentElement.lang = language;
+  byId('closeNotice').setAttribute('aria-label', t('close'));
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
   if (overview) render();
 }
@@ -270,6 +271,7 @@ byId('accountForm').onsubmit = event => {
   for (const key of ['minutes','freeMiB']) payload[key] = Number(payload[key]);
   execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
 };
+byId('closeNotice').onclick = () => notice('');
 byId('testWarning').onclick = () => execute(async () => { await call('testwarning',{}); notice(t('warningSent')); });
 byId('testWatchdog').onclick = () => execute(async () => {
   const { findings } = await call('testwatchdog',{}); notice(findings.join('\n') || t('noIssues'));

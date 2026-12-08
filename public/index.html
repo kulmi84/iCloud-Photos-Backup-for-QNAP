@@ -12,7 +12,10 @@
 <div><h1>iCloud Photos Backup</h1><p data-t="subtitle"></p></div>
 <label class="language"><span class="sr" data-t="language"></span><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
 <nav aria-label="iCloud Photos Backup"><button data-view="dashboard" data-t="dashboard"></button><button data-view="accounts" data-t="accounts"></button><button data-view="notifications" data-t="notifications"></button></nav>
-<p id="notice" role="status" hidden></p>
+<div id="notice" hidden>
+  <span id="noticeText" role="status"></span>
+  <button id="closeNotice" type="button" aria-label="Schließen">×</button>
+</div>
 <section id="dashboard"><div id="summary" class="summary"></div><div class="card"><h2 data-t="backupStatus"></h2><div id="status"></div></div></section>
 <section id="accounts" hidden><div class="card"><div class="heading"><h2 data-t="accounts"></h2><button id="add" data-t="add"></button></div><div id="accountList"></div></div>
 <form id="accountForm" class="card" hidden><h2 data-t="edit"></h2><input name="id" type="hidden"><div class="fields">
