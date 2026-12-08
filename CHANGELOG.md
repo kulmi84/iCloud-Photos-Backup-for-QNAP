@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 · 2026-12-08
+
+- Use a full-size, opaque monochrome desktop icon without a second frame in QTS.
+
 ## 0.1.7 · 2026-12-08
 
 - Display known iCloudPD error reasons and the process exit code without retaining raw downloader output.
