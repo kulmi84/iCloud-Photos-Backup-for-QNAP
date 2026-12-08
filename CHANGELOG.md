@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26 · 2026-12-08
+
+- Round the corners of the black QTS app icons.
+
 ## 0.1.25 · 2026-12-08
 
 - Select a fixed daily backup time in Europe/Berlin or keep interval scheduling per account.
