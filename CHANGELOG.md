@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 · 2026-12-08
+
+- Identify the last iCloudPD stage, additional Apple failures, and allowlisted service error codes.
+
 ## 0.1.8 · 2026-12-08
 
 - Use a full-size, opaque monochrome desktop icon without a second frame in QTS.

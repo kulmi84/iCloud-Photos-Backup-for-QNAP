@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs, reportableError } = require('../src/engine');
+const { engineArgs, reportableError, reportableAppleCode } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -47,5 +47,8 @@ test('engine diagnosis stores a known category without upstream private details'
   assert.equal(reportableError('Web access to iCloud data is disabled: person@example.invalid'), 'appleWebAccess');
   assert.equal(reportableError('SSLCertVerificationError: unable to get local issuer certificate'), 'appleTLS');
   assert.equal(reportableError('Unknown library: private example'), 'appleLibrary');
+  assert.equal(reportableError('Apple iCloud setup is not complete. Please log into https://icloud.com/ (ZONE_NOT_FOUND)'), 'appleSetup');
+  assert.equal(reportableAppleCode('private details (ZONE_NOT_FOUND)'), 'ZONE_NOT_FOUND');
+  assert.equal(reportableAppleCode('private details (arbitrary token)'), null);
   assert.equal(reportableError('arbitrary line with an Apple ID or session token'), null);
 });

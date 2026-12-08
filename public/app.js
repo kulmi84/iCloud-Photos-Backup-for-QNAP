@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  phaseStarting:'Start', phaseApple:'Apple-Anmeldung oder Mediatheksabfrage', phaseDownload:'Download',
   subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
   qulogHelp:'QNAP Notification Center stellt Warnungen nach deinen QTS-Regeln zu.', testWarning:'Testwarnung senden', warningSent:'Testwarnung an QuLog übergeben. Prüfe die Zustellung im QNAP Notification Center.',
   backupStatus:'Sicherungsstatus', add:'+ Konto', edit:'Kontoeinstellungen', name:'Anzeigename', folder:'Sicherungsordner', browse:'Durchsuchen …',
@@ -18,6 +19,11 @@ const de = {
     busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
     https:'Öffne die App über den HTTPS-Zugang von QTS.',
     unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
+    appleSetup:'Apple meldet, dass iCloud noch eingerichtet werden muss. Prüfe, ob Fotos auf iCloud.com geöffnet werden kann.',
+    appleIndexing:'Apple indiziert die iCloud-Fotomediathek noch.',
+    appleListing:'Apple hat nur einen Teil der Mediathek aufgelistet.',
+    appleThrottled:'Apple hat die Anfrage abgewiesen. Der Dienst drosselt möglicherweise Anfragen.',
+    appleService:'Apple meldet, dass der iCloud-Dienst vorübergehend nicht verfügbar ist.',
     appleWebAccess:'Apple meldet, dass der Zugriff auf iCloud-Daten im Web deaktiviert ist.',
     appleConsent:'Die Freigabe auf einem vertrauenswürdigen Apple-Gerät fehlt oder ist abgelaufen.',
     appleLibrary:'iCloudPD kann die ausgewählte Mediathek nicht laden. Mediathek-ID und Apple-Fotos-Status prüfen.',
@@ -30,6 +36,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  phaseStarting:'Startup', phaseApple:'Apple sign-in or library lookup', phaseDownload:'Download',
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
   qulogHelp:'QNAP Notification Center delivers alerts according to your QTS rules.', testWarning:'Send test warning', warningSent:'Test warning submitted to QuLog. Check delivery in QNAP Notification Center.',
   backupStatus:'Backup status', add:'+ Account', edit:'Account settings', name:'Display name', folder:'Backup folder', browse:'Browse …',
@@ -48,6 +55,11 @@ const en = {
     busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
     https:'Open the app through QTS over HTTPS.',
     unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
+    appleSetup:'Apple reports that iCloud setup is incomplete. Check whether Photos opens on iCloud.com.',
+    appleIndexing:'Apple is still indexing the iCloud Photo Library.',
+    appleListing:'Apple returned only part of the library listing.',
+    appleThrottled:'Apple denied the request and may be throttling traffic.',
+    appleService:'Apple reports that iCloud is temporarily unavailable.',
     appleWebAccess:'Apple reports that access to iCloud data on the web is disabled.',
     appleConsent:'Approval on a trusted Apple device is missing or expired.',
     appleLibrary:'iCloudPD cannot load the selected library. Check the library ID and Apple Photos status.',
@@ -168,8 +180,12 @@ function line(account, settings) {
       t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0), t('newFiles') + ' ' + num(account.downloaded)
     ].join(' · '),'detail'));
     if (account.error) {
-      const code = Number.isInteger(account.exitCode) ? ' · iCloudPD Exit-Code ' + account.exitCode : '';
-      left.append(el('div',(t('errors')[account.error] || t(account.error)) + code,'detail'));
+      const phaseLabels = { starting:'phaseStarting', apple:'phaseApple', download:'phaseDownload' };
+      const details = [t('errors')[account.error] || t(account.error)];
+      if (Object.hasOwn(phaseLabels,account.phase)) details.push(t(phaseLabels[account.phase]));
+      if (Number.isInteger(account.exitCode)) details.push('iCloudPD Exit-Code ' + account.exitCode);
+      if (account.appleCode) details.push('Apple ' + account.appleCode);
+      left.append(el('div',details.join(' · '),'detail'));
     }
     if (account.status === 'running') {
       const meter = el('progress'); meter.max = 100; if (account.progress) meter.value = account.progress;

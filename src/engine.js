@@ -16,10 +16,15 @@ const stateFile = account => 'status-' + account.id + '.json';
 
 // Persist only known reason codes, never downloader output.
 const diagnostics = [
+  ['appleSetup', /Apple iCloud setup is not complete|Webservice not available/i],
+  ['appleIndexing', /has not finished indexing|library is still indexing/i],
+  ['appleListing', /iCloud listed only \d+ of \d+ items/i],
+  ['appleThrottled', /might be trying to throttle|too many requests/i],
+  ['appleService', /service (?:temporarily )?unavailable|server returned 503/i],
   ['appleWebAccess', /web access to iCloud data is disabled|access iCloud data on the web/i],
   ['appleConsent', /device consent|approval.*trusted device|timed out.*consent/i],
   ['appleLibrary', /Unknown library:|library is still indexing/i],
-  ['appleSignIn', /invalid email\/password|failed to initiate srp|failed to verify two.factor|invalid authentication token|failed to log in/i],
+  ['appleSignIn', /invalid email\/password|failed to initiate srp|failed to verify two.factor|invalid authentication token|failed to log in|authentication required for account/i],
   ['appleTLS', /certificate.verify.failed|SSLCertVerificationError|unable to get local issuer certificate/i],
   ['appleNetwork', /could not connect to iCloud|name resolution|connection (?:refused|timed out|lost)|network is unreachable|ReadTimeout|ConnectTimeout/i],
   ['space', /No space left on device|Disk quota exceeded/i],
@@ -29,6 +34,10 @@ const diagnostics = [
 
 function reportableError(line) {
   return diagnostics.find(([, pattern]) => pattern.test(line))?.[0] || null;
+}
+
+function reportableAppleCode(line) {
+  return line.match(/\((ZONE_NOT_FOUND|AUTHENTICATION_FAILED|ACCESS_DENIED|TRY_AGAIN_LATER|421|429|450|500|503|-20101)\)\s*$/)?.[1] || null;
 }
 
 function engineArgs(account, cookies, work) {
@@ -101,6 +110,8 @@ async function run(account, job) {
   let warnings = false;
   let diagnosis = null;
   let exitCode = null;
+  let appleCode = null;
+  let phase = 'starting';
   try {
     const archive = await store.checkFolder(account.folder, account.minFree);
     if (archive !== account.target) throw Error('folder');
@@ -137,6 +148,9 @@ async function run(account, job) {
       handshakeTimer = setTimeout(() => signal(job, 'SIGKILL'), 30_000);
     }
     const observe = line => {
+      if (/\bProcessing user:/.test(line)) phase = 'apple';
+      if (/\bDownloading \d+/.test(line)) phase = 'download';
+      appleCode ||= reportableAppleCode(line);
       if (/\bERROR\b|\bCRITICAL\b/.test(line.slice(0, 40))) warnings = true;
       diagnosis ||= reportableError(line);
     };
@@ -160,6 +174,11 @@ async function run(account, job) {
         const status = JSON.parse(await local(job, '/api/status'));
         if (job.finished) return;
         const auth = authStates.has(status.state) ? status.state : null;
+        if (typeof status.error === 'string') {
+          diagnosis ||= reportableError(status.error);
+          appleCode ||= reportableAppleCode(status.error);
+        }
+        if (auth) phase = 'apple';
         if (auth && !job.authSince) job.authSince = Date.now();
         if (!auth) job.authSince = null;
         if (job.auth !== auth) {
@@ -199,7 +218,7 @@ async function run(account, job) {
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
-  next = { ...next, result, error, exitCode, auth: null, finished: now, failures, totals: totals || previous.totals,
+  next = { ...next, result, error, exitCode, appleCode, phase, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
     next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
   await store.write(stateFile(account), next);
@@ -232,4 +251,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode };
