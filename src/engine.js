@@ -48,6 +48,22 @@ function recordEngineCompletion(completion, line) {
   else completion.failure = reason || completion.failure || 'engine';
 }
 
+function recordInventory(inventory, line) {
+  const count = line.match(/\bDownloading (\d+|the first) original,alternative photos? (?:and videos|or video) to /);
+  if (count) {
+    const total = count[1] === 'the first' ? 1 : Number(count[1]);
+    if (Number.isSafeInteger(total)) Object.assign(inventory, { total, checked: 0 });
+  }
+  const short = line.match(/\biCloud listed only (\d+) of (\d+) items in /);
+  if (short) {
+    const checked = Number(short[1]);
+    const total = Number(short[2]);
+    if (Number.isSafeInteger(total) && Number.isSafeInteger(checked) && checked < total) {
+      Object.assign(inventory, { total, checked });
+    }
+  }
+}
+
 function engineFailure(exitCode, completion, diagnosis) {
   if (completion.failure) return completion.failure;
   if (exitCode === 0 && (completion.complete || !completion.indexing)) return null;
@@ -144,6 +160,7 @@ async function run(account, job) {
   let permissionsVersion = previous.permissionsVersion;
   let appleCode = null;
   let phase = 'starting';
+  const inventory = { total: null, checked: 0 };
   try {
     const archive = job.listLibraries ? null : await store.checkFolder(account.folder, account.minFree);
     if (archive && archive !== account.target) throw Error('folder');
@@ -188,6 +205,10 @@ async function run(account, job) {
       if (/\bDownloading \d+/.test(line)) phase = 'download';
       appleCode ||= reportableAppleCode(line);
       recordEngineCompletion(completion, line);
+      if (!job.listLibraries) {
+        recordInventory(inventory, line);
+        if (inventory.total !== null) job.inventory = inventory;
+      }
       diagnosis ||= reportableError(line);
     };
     const output = (stream, libraryOutput = false) => {
@@ -227,6 +248,14 @@ async function run(account, job) {
         }
         job.auth = auth;
         job.authError = Boolean(auth && status.error);
+        const { photos_count: total, photos_counter: checked } = status.progress || {};
+        if (!job.listLibraries && Number.isSafeInteger(total) && total > 0) {
+          if (inventory.total === null) inventory.total = total;
+          if (inventory.total === total && Number.isSafeInteger(checked) && checked >= 0 && checked <= total) {
+            inventory.checked = Math.max(inventory.checked, checked);
+            job.inventory = inventory;
+          }
+        }
         job.progress = Number(status.progress?.photos_percent) || 0;
         job.downloaded = Number(status.downloaded_total) || 0;
         if (auth && Date.now() - job.authSince > 20 * 60_000) signal(job, 'SIGKILL');
@@ -269,6 +298,10 @@ async function run(account, job) {
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
   const history = [{ finished: now, result, error, newFiles: totals?.newFiles }, ...next.history].slice(0, 20);
+  if (inventory.total !== null) next.inventory = {
+    total: inventory.total, checked: completion.complete ? inventory.total : inventory.checked,
+    finished: now, confirmed: result === 'success' && completion.complete
+  };
   next = { ...next, history, result, error, exitCode, appleCode, phase, permissionsVersion, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
     next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
@@ -302,4 +335,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recordInventory };

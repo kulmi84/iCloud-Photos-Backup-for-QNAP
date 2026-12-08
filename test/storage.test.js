@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory } = require('../src/engine');
+const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recordInventory } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -85,4 +85,15 @@ test('shared-library discovery asks iCloudPD for an inventory without a download
   assert.ok(args.includes('--webui-api'));
   assert.ok(!args.includes('--directory'));
   assert.ok(!args.includes('--library'));
+});
+
+
+test('cloud counts reflect media entries instead of downloaded files', () => {
+  const inventory = {};
+  recordInventory(inventory, 'INFO Downloading 2131 original,alternative photos and videos to /archive ...');
+  assert.deepEqual(inventory, { total: 2131, checked: 0 });
+  recordInventory(inventory, 'ERROR iCloud listed only 2100 of 2131 items in the library; the listing ended early');
+  assert.deepEqual(inventory, { total: 2131, checked: 2100 });
+  recordInventory(inventory, 'INFO Downloading the first original,alternative photo or video to /archive ...');
+  assert.deepEqual(inventory, { total: 1, checked: 0 });
 });

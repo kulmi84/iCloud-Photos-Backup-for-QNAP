@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  countCloud:'iCloud-Einträge', countChecked:'Geprüft', countArchive:'Archivdateien', countConfirmed:'Vollständiger Lauf bestätigt', countUnconfirmed:'Vollständigkeit offen', countPending:'iCloud-Zahl erscheint nach dem nächsten Lauf.',
   findLibraries:'Geteilte Mediatheken suchen', addShared:'Geteilte Mediathek hinzufügen', noShared:'Apple meldet keine geteilte Mediathek für dieses Konto.', librarySearchFailed:'Mediatheken konnten nicht ermittelt werden.',
   history:'Sicherungsverlauf', schedule:'Sicherungsplan', noRuns:'Noch keine Sicherungsläufe.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
   phaseStarting:'Start', phaseApple:'Apple-Anmeldung oder Mediatheksabfrage', phaseDownload:'Download',
@@ -39,6 +40,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  countCloud:'iCloud items', countChecked:'Checked', countArchive:'Archive files', countConfirmed:'Full run confirmed', countUnconfirmed:'Completeness unconfirmed', countPending:'iCloud count appears after the next run.',
   findLibraries:'Find shared libraries', addShared:'Add shared library', noShared:'Apple reports no shared library for this account.', librarySearchFailed:'Could not list libraries.',
   history:'Backup history', schedule:'Backup schedule', noRuns:'No backup runs yet.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
   phaseStarting:'Startup', phaseApple:'Apple sign-in or library lookup', phaseDownload:'Download',
@@ -185,6 +187,16 @@ function line(account, settings) {
       t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0)];
     if (account.downloaded > 0) details.push(t('newFiles') + ' ' + num(account.downloaded));
     left.append(el('div',details.join(' · '),'detail'));
+    const inventory = account.inventory;
+    if (inventory) {
+      const counts = [
+        t('countCloud') + ' ' + num(inventory.total),
+        t('countChecked') + ' ' + num(inventory.checked),
+        t('countArchive') + ' ' + num(totals.files || 0)
+      ];
+      if (!inventory.running) counts.push(t(inventory.confirmed ? 'countConfirmed' : 'countUnconfirmed'), date(inventory.finished));
+      left.append(el('div',counts.join(' · '),'detail'));
+    } else left.append(el('div', t('countPending'), 'detail'));
     if (account.error) {
       const phaseLabels = { starting:'phaseStarting', apple:'phaseApple', download:'phaseDownload' };
       const details = [t('errors')[account.error] || t(account.error)];

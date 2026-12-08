@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18 · 2026-12-08
+
+- Compare expected and inspected iCloud media items with the archive file count per backup profile.
+
 ## 0.1.17 · 2026-12-08
 
 - Discover shared iCloud Photo Libraries through iCloudPD and prefill a separate backup profile for each library.
