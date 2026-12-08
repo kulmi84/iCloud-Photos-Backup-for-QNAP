@@ -8,6 +8,7 @@ const store = require('./storage');
 
 const layouts = { month: '{:%Y/%m}', day: '{:%Y/%m/%d}', year: '{:%Y}', flat: 'none' };
 const binary = process.env.IPB_ENGINE || 'icloudpd';
+const portBridge = process.env.IPB_PORT_BRIDGE;
 const jobs = new Map();
 const authStates = new Set(['need_password', 'need_mfa', 'supplied_password', 'supplied_mfa', 'checking_password', 'checking_mfa']);
 const workerHost = slot => '127.0.1.' + slot;
@@ -26,7 +27,7 @@ function engineArgs(account, cookies, work) {
 function local(job, route, fields) {
   const body = fields ? new URLSearchParams(fields).toString() : null;
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: job.host, port: 8080, path: route,
+    const req = http.request({ host: job.host, port: job.port, path: route,
       method: body === null ? 'GET' : 'POST',
       headers: body === null ? {} : { 'Content-Type': 'application/x-www-form-urlencoded',
         'Content-Length': Buffer.byteLength(body) } }, res => {
@@ -45,11 +46,14 @@ function local(job, route, fields) {
   });
 }
 
-function available(host) {
+function available(host, port) {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
     server.once('error', reject);
-    server.listen(8080, host, () => server.close(resolve));
+    server.listen(port, host, () => {
+      const assigned = server.address().port;
+      server.close(error => error ? reject(error) : resolve(assigned));
+    });
   });
 }
 
@@ -75,6 +79,7 @@ async function run(account, job) {
   let error = 'engine';
   let stateUpdate = Promise.resolve();
   let polling;
+  let handshakeTimer;
   let totals;
   let warnings = false;
   try {
@@ -84,10 +89,34 @@ async function run(account, job) {
     await privateDir(working);
     const cookies = path.join(store.data, 'session-' + account.id);
     await privateDir(cookies);
-    await available(job.host);
+    if (store.qnap && !portBridge) throw Error('portBridge');
+    job.port = await available(job.host, portBridge ? 0 : 8080);
     if (job.cancelled) throw Error('interrupted');
-    job.child = spawn(binary, engineArgs(account, cookies, working), { detached: process.platform !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TZ: 'Europe/Berlin' }, windowsHide: true });
+    const env = { ...process.env, TZ: 'Europe/Berlin' };
+    const stdio = ['ignore', 'pipe', 'pipe'];
+    if (portBridge) {
+      Object.assign(env, { LD_PRELOAD: portBridge, IPB_WORKER_HOST: job.host, IPB_WORKER_PORT: String(job.port) });
+      stdio.push('pipe');
+    }
+    job.child = spawn(binary, engineArgs(account, cookies, working), {
+      detached: process.platform !== 'win32', stdio, env, windowsHide: true
+    });
+    job.ready = !portBridge;
+    if (portBridge) {
+      const proof = job.child.stdio[3];
+      proof.setEncoding('utf8');
+      let message = '';
+      proof.on('data', chunk => {
+        if (job.ready || message.length >= 15) return;
+        message += chunk;
+        if (message === 'ipb-bind-ready\n') {
+          job.ready = true;
+          clearTimeout(handshakeTimer);
+        }
+      });
+      proof.on('error', () => {});
+      handshakeTimer = setTimeout(() => signal(job, 'SIGKILL'), 30_000);
+    }
     const output = stream => {
       stream.setEncoding('utf8');
       let tail = '';
@@ -101,7 +130,7 @@ async function run(account, job) {
     output(job.child.stderr);
     let pollingInFlight = false;
     polling = setInterval(async () => {
-      if (pollingInFlight) return;
+      if (!job.ready || pollingInFlight) return;
       pollingInFlight = true;
       try {
         const status = JSON.parse(await local(job, '/api/status'));
@@ -129,6 +158,7 @@ async function run(account, job) {
     job.finished = true;
     await stateUpdate;
     if (job.cancelled) throw Error('interrupted');
+    if (!job.ready) throw Error('portBridge');
     if (await store.destination(account.folder) !== archive) throw Error('folder');
     totals = await store.publish(working, archive, () => job.cancelled);
     if (job.auth) { result = 'auth'; error = 'auth'; }
@@ -136,11 +166,11 @@ async function run(account, job) {
     else if (totals.partial) error = 'partial';
     else if (code === 0 && !warnings) { result = 'success'; error = null; }
   } catch (cause) {
-    if (['space', 'folder', 'symlink', 'interrupted'].includes(cause.message)) error = cause.message;
+    if (['space', 'folder', 'symlink', 'interrupted', 'portBridge'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
     else if (cause.code === 'ENOSPC') error = 'space';
     else if (cause.code === 'EADDRINUSE') error = 'port';
-  } finally { clearInterval(polling); }
+  } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
   next = { ...next, result, error, auth: null, finished: now, failures, totals: totals || previous.totals,

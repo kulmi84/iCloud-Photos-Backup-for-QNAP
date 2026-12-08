@@ -27,6 +27,7 @@ const descriptions = {
   space: 'Zu wenig Speicherplatz / Low disk space',
   unavailable: 'Sicherungsordner nicht verfügbar / Backup folder unavailable',
   engine: 'Sicherungsfehler / Backup failed',
+  portBridge: 'Lokaler Anmeldeport nicht verfügbar / Local sign-in port unavailable',
   interrupted: 'Sicherung unterbrochen / Backup interrupted',
   stale: 'Letzte erfolgreiche Sicherung zu alt / Last successful backup overdue',
   partial: 'Unvollständige Dateien / Incomplete files',

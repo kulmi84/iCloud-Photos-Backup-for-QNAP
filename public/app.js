@@ -19,7 +19,7 @@ const de = {
     https:'Öffne die App über den HTTPS-Zugang von QTS.',
     unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
     interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
-    partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.'}
+    partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
@@ -41,7 +41,7 @@ const en = {
     https:'Open the app through QTS over HTTPS.',
     unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
     interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
-    partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.'}
+    partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.', portBridge:'iCloudPD did not open its private sign-in port.'}
 };
 const byId = id => document.getElementById(id);
 let language = localStorage.getItem('language') === 'en' ? 'en' : 'de';

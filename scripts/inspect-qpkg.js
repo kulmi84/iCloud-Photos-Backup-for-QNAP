@@ -30,14 +30,14 @@ for (let offset = 0; offset + 512 <= tar.length;) {
 }
 for (const name of ['app/package.json','app/LICENSE','app/NODEJS-LICENSE','app/ICLOUDPD-LICENSE',
   'app/src/server.js','app/src/monitor.js','app/public/index.html','app/public/logo.png','.qpkg_icon.gif','.qpkg_icon_80.gif','.qpkg_icon_gray.gif',
-  'iCloudPhotosBackup.sh','bin/node','bin/icloudpd']) {
+  'iCloudPhotosBackup.sh','bin/node','bin/icloudpd','bin/worker-port.so']) {
   assert.ok(entries.get(name)?.data.length, 'Missing ' + name);
 }
 const version = require('../package.json').version;
 assert.equal(JSON.parse(entries.get('app/package.json').data).version,version);
 assert.equal(path.basename(pkg),'iCloudPhotosBackup_' + version + '_x86_64.qpkg');
 for (const name of ['iCloudPhotosBackup.sh','bin/node','bin/icloudpd']) assert.ok(entries.get(name).mode & 0o111,name);
-for (const name of ['bin/node','bin/icloudpd']) {
+for (const name of ['bin/node','bin/icloudpd','bin/worker-port.so']) {
   const elf = entries.get(name).data;
   assert.equal(elf.toString('ascii',1,4),'ELF');
   assert.equal(elf.readUInt16LE(18),62);

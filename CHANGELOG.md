@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 · 2026-12-08
+
+- Route each iCloudPD authentication worker to a private loopback port, allowing QTS to keep port 8080.
+
 ## 0.1.4 · 2026-12-08
 
 - Use the approved monochrome cloud logo with the GitHub gear in the app header and QTS icons.
