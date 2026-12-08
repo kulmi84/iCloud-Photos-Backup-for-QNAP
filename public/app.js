@@ -1,42 +1,44 @@
 'use strict';
 const de = {
   subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
+  qulogHelp:'QNAP Notification Center stellt Warnungen nach deinen QTS-Regeln zu.', testWarning:'Testwarnung senden', warningSent:'Testwarnung an QuLog übergeben. Prüfe die Zustellung im QNAP Notification Center.',
   backupStatus:'Sicherungsstatus', add:'+ Konto', edit:'Kontoeinstellungen', name:'Anzeigename', folder:'Sicherungsordner', browse:'Durchsuchen …',
   interval:'Sicherungsintervall (Minuten)', free:'Freier Mindestplatz (MiB)', layout:'Ordnerstruktur', month:'Jahr/Monat', day:'Jahr/Monat/Tag',
   year:'Jahr', flat:'Keine Unterordner', library:'Mediathek-ID (optional)', enabled:'Aktiviert', adp:'Erweiterter Datenschutz (ADP)',
-  save:'Speichern', close:'Schließen', sender:'Absender', recipient:'Empfänger', user:'Benutzername', smtpPassword:'SMTP-Passwort (optional bei Änderung)',
-  successMail:'Erfolgreiche Sicherungen melden', tls:'Direktes TLS (sonst STARTTLS)', testMail:'Test-E-Mail senden', testWatchdog:'Watchdog prüfen', pick:'Sicherungsordner auswählen',
+  save:'Speichern', close:'Schließen',
+  testWatchdog:'Watchdog prüfen', pick:'Sicherungsordner auswählen',
   up:'Übergeordneter Ordner', choose:'Ordner verwenden', appleLogin:'Apple-Anmeldung', submit:'Bestätigen', password:'Apple-Passwort',
   code:'Sechsstelliger Bestätigungscode', run:'Jetzt sichern', renew:'Anmeldung erneuern', sign:'Anmelden', modify:'Bearbeiten',
   success:'Sicherung erfolgreich', ready:'Bereit', disabled:'Deaktiviert', error:'Fehler', auth:'Anmeldung erforderlich', running:'Sicherung läuft',
   photos:'Fotos', videos:'Videos', files:'Dateien', size:'Speicherverbrauch', latest:'Letzte erfolgreiche Sicherung', next:'Nächste Sicherung',
   newFiles:'Neue Dateien', noAccounts:'Noch keine Konten eingerichtet.', loginCheck:'Anmeldung wird geprüft …', confirm:'Gespeicherte Apple-Sitzung für dieses Konto verwerfen?',
-  noIssues:'Keine Probleme erkannt.', notChecked:'Noch keine Watchdog-Prüfung.', saved:'Gespeichert.', mailSent:'Test-E-Mail wurde vom SMTP-Server angenommen.',
-  errors:{reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
+  noIssues:'Keine Probleme erkannt.', notChecked:'Noch keine Watchdog-Prüfung.', saved:'Gespeichert.',
+  errors:{qulogFailed:'QuLog konnte die Warnung nicht annehmen.', reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
     invalid:'Eingaben prüfen.', overlap:'Sicherungsordner dürfen sich nicht überschneiden.', locked:'Apple-ID, Ziel, Ordnerstruktur und Mediathek sind nach dem ersten Start fest. Richte für eine neue Ablage ein separates Konto ein.',
     busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
-    smtpMissing:'Bitte SMTP-Einstellungen speichern.', smtpFailed:'SMTP-Verbindung oder Zustellung fehlgeschlagen.', https:'Öffne die App über den HTTPS-Zugang von QTS.',
+    https:'Öffne die App über den HTTPS-Zugang von QTS.',
     unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
     interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.'}
 };
 const en = {
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
+  qulogHelp:'QNAP Notification Center delivers alerts according to your QTS rules.', testWarning:'Send test warning', warningSent:'Test warning submitted to QuLog. Check delivery in QNAP Notification Center.',
   backupStatus:'Backup status', add:'+ Account', edit:'Account settings', name:'Display name', folder:'Backup folder', browse:'Browse …',
   interval:'Backup interval (minutes)', free:'Minimum free space (MiB)', layout:'Folder layout', month:'Year/Month', day:'Year/Month/Day',
   year:'Year', flat:'No subfolders', library:'Library ID (optional)', enabled:'Enabled', adp:'Advanced Data Protection (ADP)',
-  save:'Save', close:'Close', sender:'Sender', recipient:'Recipient', user:'Username', smtpPassword:'SMTP password (optional when editing)',
-  successMail:'Notify on successful backups', tls:'Implicit TLS (otherwise STARTTLS)', testMail:'Send test email', testWatchdog:'Test watchdog', pick:'Choose a backup folder',
+  save:'Save', close:'Close',
+  testWatchdog:'Test watchdog', pick:'Choose a backup folder',
   up:'Parent folder', choose:'Use folder', appleLogin:'Apple sign-in', submit:'Submit', password:'Apple password',
   code:'Six-digit verification code', run:'Back up now', renew:'Renew sign-in', sign:'Sign in', modify:'Edit',
   success:'Backup successful', ready:'Ready', disabled:'Disabled', error:'Error', auth:'Sign-in required', running:'Backup running',
   photos:'Photos', videos:'Videos', files:'Files', size:'Storage used', latest:'Last successful backup', next:'Next backup',
   newFiles:'New files', noAccounts:'No accounts configured.', loginCheck:'Checking sign-in …', confirm:'Discard the saved Apple session for this account?',
-  noIssues:'No issues found.', notChecked:'No watchdog check yet.', saved:'Saved.', mailSent:'The SMTP server accepted the test email.',
-  errors:{reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
+  noIssues:'No issues found.', notChecked:'No watchdog check yet.', saved:'Saved.',
+  errors:{qulogFailed:'QuLog did not accept the alert.', reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
     invalid:'Check the entered values.', overlap:'Backup folders must not overlap.', locked:'Apple ID, destination, layout and library are fixed after the first run. Set up a separate profile for a new destination.',
     busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
-    smtpMissing:'Save the SMTP settings first.', smtpFailed:'SMTP connection or delivery failed.', https:'Open the app through QTS over HTTPS.',
+    https:'Open the app through QTS over HTTPS.',
     unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
     interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
     partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.'}
@@ -55,7 +57,6 @@ let overview = null;
 let folderState = null;
 let authId = null;
 let authKind = null;
-let smtpLoaded = false;
 
 function el(tag, content, cls) {
   const node = document.createElement(tag);
@@ -190,16 +191,7 @@ function render() {
   byId('version').textContent = 'iCloud Photos Backup ' + overview.version + ' · iCloudPD ' + overview.engine;
   const watchdog = overview.watchdog;
   byId('health').textContent = watchdog.checked ? date(watchdog.checked) + ' · ' + (watchdog.findings.join(' / ') || t('noIssues')) : t('notChecked');
-  if (watchdog.mailError) byId('health').append(el('p',t('errors').smtpFailed));
-  if (!smtpLoaded) {
-    const form = byId('smtpForm');
-    for (const key of ['host','port','secure','success','from','to','user']) {
-      const field = form.elements.namedItem(key);
-      if (field.type === 'checkbox') field.checked = overview.smtp[key] || false;
-      else field.value = overview.smtp[key] ?? (key === 'port' ? 587 : '');
-    }
-    smtpLoaded = true;
-  }
+  if (watchdog.notificationError) byId('health').append(el('p',t('errors').qulogFailed));
   renderAuth();
 }
 let refreshing = false;
@@ -243,17 +235,7 @@ byId('accountForm').onsubmit = event => {
   for (const key of ['minutes','freeMiB']) payload[key] = Number(payload[key]);
   execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
 };
-byId('smtpForm').onsubmit = event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const payload = Object.fromEntries(new FormData(form));
-  payload.port = Number(payload.port);
-  payload.secure = payload.secure === 'on';
-  payload.success = payload.success === 'on';
-  form.elements.namedItem('password').value = '';
-  execute(async () => { await call('smtp',payload); smtpLoaded = false; notice(t('saved')); await refresh(); });
-};
-byId('testMail').onclick = () => execute(async () => { await call('testmail',{}); notice(t('mailSent')); });
+byId('testWarning').onclick = () => execute(async () => { await call('testwarning',{}); notice(t('warningSent')); });
 byId('testWatchdog').onclick = () => execute(async () => {
   const { findings } = await call('testwatchdog',{}); notice(findings.join('\n') || t('noIssues'));
 });

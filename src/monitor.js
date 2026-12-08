@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const nodemailer = require('nodemailer');
+const { execFile } = require('node:child_process');
 const store = require('./storage');
 const { stateFile } = require('./engine');
 
@@ -15,15 +15,12 @@ async function inspect(account, state, now = Date.now()) {
   return [...new Set(issues)];
 }
 
-function mail(settings, subject, text) {
-  if (!settings?.host) throw Error('smtpMissing');
-  const transport = nodemailer.createTransport({
-    host: settings.host, port: settings.port, secure: settings.secure, requireTLS: !settings.secure,
-    auth: settings.user ? { user: settings.user, pass: settings.password || '' } : undefined,
-    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000, disableFileAccess: true, disableUrlAccess: true
+function writeQuLog(message, warning = true, execute = execFile) {
+  const entry = '[iCloud Photos Backup] ' + message.replace(/[\r\n]+/g, ' | ');
+  return new Promise((resolve, reject) => {
+    execute('/sbin/log_tool', [warning ? '-t1' : '-t0', '-uSystem', '-p127.0.0.1', '-mlocalhost', '-a', entry],
+      { timeout: 5000 }, error => error ? reject(Error('qulogFailed')) : resolve());
   });
-  return transport.sendMail({ from: settings.from, to: settings.to, subject, text })
-    .catch(() => { throw Error('smtpFailed'); });
 }
 
 const descriptions = {
@@ -76,37 +73,13 @@ async function watchdog() {
     const fingerprint = findings.join('\n');
     const changed = fingerprint !== (previous.fingerprint || '');
     const now = Date.now();
-    const update = { ...previous, checked: now, findings, mailError: false };
+    const update = { fingerprint: previous.fingerprint, sent: previous.sent, checked: now, findings, notificationError: false };
     if (changed || (findings.length && now - (previous.sent || 0) >= 86400_000)) {
-      if (config.smtp?.host) {
-        try {
-          await mail(config.smtp, 'iCloud Photos Backup · Watchdog',
-            fingerprint || 'Normalbetrieb wiederhergestellt / Normal operation restored');
-          update.fingerprint = fingerprint;
-          update.sent = now;
-        } catch { update.mailError = true; }
-      } else {
+      try {
+        await writeQuLog(findings.length ? 'Watchdog: ' + fingerprint : 'Watchdog: Normalbetrieb wiederhergestellt', Boolean(findings.length));
         update.fingerprint = fingerprint;
         update.sent = now;
-      }
-    }
-    if (config.smtp?.success) {
-      const completed = [];
-      const reported = { ...previous.reported };
-      for (const account of config.accounts.filter(item => item.enabled)) {
-        const { lastSuccess } = await store.read(stateFile(account), {});
-        if (lastSuccess && lastSuccess > (reported[account.id] || 0)) {
-          completed.push(account.name);
-          reported[account.id] = lastSuccess;
-        }
-      }
-      if (completed.length) {
-        try {
-          await mail(config.smtp, 'iCloud Photos Backup · Sicherung / Backup',
-            'Sicherung erfolgreich / Backup successful\n' + completed.join('\n'));
-          update.reported = reported;
-        } catch { update.mailError = true; }
-      }
+      } catch { update.notificationError = true; }
     }
     if (changed) console.log(findings.length ? 'Watchdog: Sicherung prüfen.' : 'Watchdog: Normalbetrieb wiederhergestellt.');
     await store.write('watchdog.json', update);
@@ -114,4 +87,4 @@ async function watchdog() {
 }
 
 if (require.main === module) watchdog().catch(() => { console.error('Watchdog-Prüfung fehlgeschlagen.'); process.exitCode = 1; });
-module.exports = { check, mail };
+module.exports = { check, writeQuLog };

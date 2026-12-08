@@ -11,7 +11,7 @@ const pkg = require('../package.json');
 const prefix = '/iCloudPhotosBackup';
 const port = Number(process.env.IPB_PORT || 19885);
 const web = path.resolve(__dirname, '../public');
-const fresh = () => ({ accounts: [], smtp: {} });
+const fresh = () => ({ accounts: [] });
 let config, page;
 let shuttingDown = false;
 let queue = Promise.resolve();
@@ -72,16 +72,6 @@ async function saveAccount(input) {
   await save({ ...config, accounts });
 }
 
-async function saveSMTP(input) {
-  if (input.host === '') return save({ ...config, smtp: {} });
-  if (!clean(input.host, 253) || !/^[a-z0-9.-]+$/i.test(input.host) || !integer(input.port, 1, 65535) ||
-      !email(input.from) || !email(input.to) || !clean(input.user, 254) ||
-      typeof input.password !== 'string' || input.password.length > 1024) throw Error('invalid');
-  const { host, port, secure, from, to, user } = input;
-  const password = input.password || (host === config.smtp.host && user === config.smtp.user ? config.smtp.password : '') || '';
-  await save({ ...config, smtp: { host, port, secure: secure === true, success: input.success === true, from, to, user, password } });
-}
-
 async function accountView(account) {
   const state = await store.read(engine.stateFile(account), {});
   const running = engine.jobs.get(account.id);
@@ -138,9 +128,8 @@ async function route(req, res) {
     if (req.headers['x-ipb-token'] !== csrf) return json(res, 403, { error: 'reload' });
     if (uri === '/folders') return json(res, 200, await store.listFolders(url.searchParams.get('path') || undefined));
     if (uri === '/overview') {
-      const { password, ...smtp } = config.smtp;
       const accounts = await Promise.all(config.accounts.map(accountView));
-      return json(res, 200, { accounts, smtp, version: pkg.version, engine: '1.35.0',
+      return json(res, 200, { accounts, version: pkg.version, engine: '1.35.0',
         watchdog: await store.read('watchdog.json', {}) });
     }
     return json(res, 404, { error: 'invalid' });
@@ -150,8 +139,9 @@ async function route(req, res) {
     return json(res, 403, { error: 'reload' });
   }
   const input = await body(req);
-  if (uri === '/testmail') {
-    await monitor.mail(config.smtp, 'iCloud Photos Backup · Test', 'SMTP-Test erfolgreich / SMTP test successful');
+  if (uri === '/testwarning') {
+    if (!store.qnap) throw Error('qulogFailed');
+    await monitor.writeQuLog('Watchdog: TESTWARNUNG – manuell ausgelöster Benachrichtigungstest.');
   } else if (uri === '/testwatchdog') {
     const findings = await monitor.check(config.accounts, true);
     return json(res, 200, { findings });
@@ -159,7 +149,6 @@ async function route(req, res) {
     await serialized(async () => {
       if (shuttingDown) throw Error('interrupted');
       if (uri === '/account') return saveAccount(input);
-      if (uri === '/smtp') return saveSMTP(input);
       const account = lookup(input.id);
       if (!account) throw Error('invalid');
       if (uri === '/run') return engine.start(account);
@@ -179,7 +168,7 @@ async function route(req, res) {
   return json(res, 200, { ok: true });
 }
 
-const errors = new Set(['busy', 'invalid', 'folder', 'overlap', 'locked', 'authState', 'https', 'smtpMissing', 'smtpFailed', 'interrupted', 'engine']);
+const errors = new Set(['busy', 'invalid', 'folder', 'overlap', 'locked', 'authState', 'https', 'qulogFailed', 'interrupted', 'engine']);
 async function main() {
   process.umask(0o077);
   await fs.mkdir(store.data, { recursive: true, mode: 0o700 });
@@ -188,6 +177,10 @@ async function main() {
   if (!stat.isDirectory() || (process.platform !== 'win32' && (stat.mode & 0o077))) throw Error('Invalid state directory');
   await fs.access(store.data, constants.W_OK);
   config = await store.read('config.json', fresh());
+  if (Object.hasOwn(config, 'smtp')) {
+    const { smtp, ...upgraded } = config;
+    await save(upgraded);
+  }
   const [html, css, js, logo] = await Promise.all(['index.html', 'style.css', 'app.js', 'logo.svg'].map(file => fs.readFile(path.join(web, file), 'utf8')));
   page = html.replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
     .replace('%%LOGO%%', () => logo).replace('%%SCRIPT%%', () => 'const token=' + JSON.stringify(csrf) +

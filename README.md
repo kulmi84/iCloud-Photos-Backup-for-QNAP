@@ -2,11 +2,11 @@
 
 [English](README.en.md) · [Installation](docs/INSTALL.md) · [Benutzerhandbuch](docs/USER-GUIDE.md) · [Technische Prüfung](docs/VERIFICATION.md) · [Änderungen](CHANGELOG.md)
 
-iCloud Photos Backup 0.1.0 sichert Fotos und Videos unabhängiger Apple-Konten auf einem QNAP TS-673A mit QTS 5.2.x. Das QPKG enthält iCloudPD 1.35.0 und Node.js. Die Bedienung erfolgt über den HTTPS-Zugang von QTS.
+iCloud Photos Backup 0.1.1 sichert Fotos und Videos unabhängiger Apple-Konten auf einem QNAP TS-673A mit QTS 5.2.x. Das QPKG enthält iCloudPD 1.35.0 und Node.js. Die Bedienung erfolgt über den HTTPS-Zugang von QTS.
 
 - Pro Profil lassen sich Apple-ID, separater Zielordner, Sicherungsintervall, Ordnerstruktur und optionale XMP-Dateien einstellen.
 - Originalfotos, Videos, Apple ProRAW, RAW+JPEG-Paare und die MOV-Komponente von Live Photos werden durch iCloudPD verarbeitet. Für eine freigegebene iCloud-Fotomediathek lässt sich deren ID angeben.
-- Die Oberfläche zeigt Status, Fortschritt, Archivgröße, Dateizähler und den nächsten Lauf. Der unabhängige Watchdog prüft Dienst, Sicherungsalter, Anmeldestatus und Speicher.
+- Die Oberfläche zeigt Status, Fortschritt, Archivgröße, Dateizähler und den nächsten Lauf. Der unabhängige Watchdog prüft Dienst, Sicherungsalter, Anmeldestatus und Speicher. Warnungen gehen an QuLog und werden gemäß den Regeln im QNAP Notification Center zugestellt.
 - Fotos bleiben im Archiv erhalten, wenn sie in iCloud gelöscht werden. Die App löscht keine Inhalte aus iCloud.
 - Passwort und 2FA-Code werden im QTS-Fenster direkt an die lokale iCloudPD-WebUI weitergeleitet. Pro Profil bleiben die geschützten Sitzungstoken auf der NAS gespeichert.
 

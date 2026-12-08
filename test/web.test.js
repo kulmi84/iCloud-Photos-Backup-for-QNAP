@@ -23,6 +23,8 @@ test('web settings are guarded, isolated and persisted', async t => {
   const share = path.join(temp,'share');
   const target = path.join(share,'photos');
   await fs.mkdir(target,{ recursive:true });
+  await fs.mkdir(dir,{ mode:0o700 });
+  await fs.writeFile(path.join(dir,'config.json'), JSON.stringify({ accounts:[], smtp:{ password:'legacy-example' } }), { mode:0o600 });
   const child = spawn(process.execPath,['src/server.js'],{ env:{ ...process.env, IPB_QNAP:'0',
     IPB_PORT:String(port), IPB_SHARE:share, IPB_DATA:dir }, stdio:'ignore' });
   try {
@@ -50,11 +52,11 @@ test('web settings are guarded, isolated and persisted', async t => {
     const response = await (await request('overview')).json();
     assert.equal(response.accounts[0].status,'disabled');
     assert.equal((await (await request('run',{ id:response.accounts[0].id })).json()).error,'busy');
-    assert.equal(JSON.parse(await fs.readFile(path.join(dir,'config.json'),'utf8')).accounts.length,1);
-    assert.equal((await request('smtp',{ host:'smtp.example.invalid', from:'from@example.invalid', to:'to@example.invalid',
-      port:465, user:'app', password:'example-only', secure:true })).status,200);
-    const smtp = (await (await request('overview')).json()).smtp;
-    assert.equal(Object.hasOwn(smtp,'password'),false);
+    const saved = JSON.parse(await fs.readFile(path.join(dir,'config.json'),'utf8'));
+    assert.equal(saved.accounts.length,1);
+    assert.equal(Object.hasOwn(saved,'smtp'),false);
+    assert.equal(Object.hasOwn(response,'smtp'),false);
+    assert.equal((await (await request('testwarning',{})).json()).error,'qulogFailed');
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       await new Promise(resolve => { child.once('close',resolve); child.kill(); });

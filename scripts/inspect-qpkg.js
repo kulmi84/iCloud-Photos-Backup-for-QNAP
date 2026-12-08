@@ -29,7 +29,7 @@ for (let offset = 0; offset + 512 <= tar.length;) {
   offset += 512 + Math.ceil(count / 512) * 512;
 }
 for (const name of ['app/package.json','app/LICENSE','app/NODEJS-LICENSE','app/ICLOUDPD-LICENSE',
-  'app/node_modules/nodemailer/LICENSE','app/src/server.js','app/src/monitor.js','app/public/index.html','.qpkg_icon.gif',
+  'app/src/server.js','app/src/monitor.js','app/public/index.html','.qpkg_icon.gif',
   'iCloudPhotosBackup.sh','bin/node','bin/icloudpd']) {
   assert.ok(entries.get(name)?.data.length, 'Missing ' + name);
 }

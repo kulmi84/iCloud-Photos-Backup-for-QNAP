@@ -20,13 +20,7 @@
 <label><input name="adp" type="checkbox"><span data-t="adp"></span></label>
 <label><input name="xmp" type="checkbox"><span>XMP</span></label></div>
 <button class="primary" data-t="save"></button><button type="button" id="closeEdit" data-t="close"></button></form></section>
-<section id="notifications" hidden><form id="smtpForm" class="card"><h2>SMTP</h2><div class="fields">
-<label><span>SMTP-Host</span><input name="host"></label><label><span>Port</span><input name="port" type="number" min="1" max="65535"></label>
-<label><span data-t="sender"></span><input name="from" type="email"></label><label><span data-t="recipient"></span><input name="to" type="email"></label>
-<label><span data-t="user"></span><input name="user" autocomplete="off"></label><label><span data-t="smtpPassword"></span><input name="password" type="password" autocomplete="new-password"></label>
-</div><div class="checks"><label><input type="checkbox" name="secure"><span data-t="tls"></span></label><label><input type="checkbox" name="success"><span data-t="successMail"></span></label></div>
-<button class="primary" data-t="save"></button><button id="testMail" type="button" data-t="testMail"></button></form>
-<div class="card"><div class="heading"><h2>Watchdog</h2><button id="testWatchdog" data-t="testWatchdog"></button></div><div id="health"></div></div></section>
+<section id="notifications" hidden><div class="card"><div class="heading"><h2>Watchdog</h2><button id="testWatchdog" data-t="testWatchdog"></button></div><div id="health"></div><p data-t="qulogHelp"></p><button id="testWarning" type="button" data-t="testWarning"></button></div></section>
 <footer id="version"></footer></main>
 <dialog id="folders"><h2 data-t="pick"></h2><div class="heading"><button id="up" data-t="up"></button><code id="current"></code></div>
 <div id="folderList"></div><div class="actions"><button id="cancelFolder" data-t="close"></button><button class="primary" id="choose" data-t="choose"></button></div></dialog>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 · 2026-12-08
+
+- Watchdog alerts, recovery events and test warnings are routed through QNAP QuLog and Notification Center.
+- Existing account settings and sessions are retained. The legacy SMTP configuration is removed on startup.
+
 ## 0.1.0 · 2026-12-08
 
 - First x86_64 QPKG for QTS 5.2.x with bundled iCloudPD 1.35.0.

@@ -1,6 +1,6 @@
 {
   "name": "icloud-photos-backup-for-qnap",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Marcin Kulmaczewski (kulmi84)",
   "license": "MIT",
   "private": true,
@@ -10,8 +10,5 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test"
-  },
-  "dependencies": {
-    "nodemailer": "10.6.4"
   }
 }
