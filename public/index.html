@@ -23,7 +23,9 @@
 <label><span data-t="name"></span><input name="name" maxlength="80" required></label>
 <label><span>Apple-ID</span><input name="appleId" type="email" required></label>
 <label class="wide"><span data-t="folder"></span><span class="inline"><input name="folder" required readonly><button type="button" id="browse" data-t="browse"></button></span></label>
-<label><span data-t="interval"></span><input name="minutes" type="number" min="15" max="43200" required></label>
+<label><span data-t="scheduleMode"></span><select name="scheduleMode"><option value="interval" data-t="scheduleInterval"></option><option value="daily" data-t="scheduleDaily"></option></select></label>
+<label id="intervalField"><span data-t="interval"></span><input name="minutes" type="number" min="15" max="43200" required></label>
+<label id="dailyField" hidden><span data-t="dailyClock"></span><input name="dailyTime" type="time" required disabled></label>
 <label><span data-t="free"></span><input name="freeMiB" type="number" min="64" max="1048576" required></label>
 <label><span data-t="layout"></span><select name="layout"><option value="month" data-t="month"></option><option value="day" data-t="day"></option><option value="year" data-t="year"></option><option value="flat" data-t="flat"></option></select></label>
 <label><span data-t="library"></span><input name="library" placeholder="PrimarySync"></label>

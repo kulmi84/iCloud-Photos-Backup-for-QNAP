@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const store = require('./storage');
 const engine = require('./engine');
+const { dueAt } = require('./schedule');
 const monitor = require('./monitor');
 const pkg = require('../package.json');
 const prefix = '/iCloudPhotosBackup';
@@ -51,17 +52,24 @@ async function saveAccount(input) {
   const old = lookup(input.id);
   if (input.id && !old) throw Error('invalid');
   if (old && engine.jobs.has(old.id)) throw Error('busy');
+  const scheduleMode = input.scheduleMode ?? 'interval';
+  const dailyTime = scheduleMode === 'daily' ? input.dailyTime : null;
+  if (!['interval', 'daily'].includes(scheduleMode) || (scheduleMode === 'daily' &&
+      (typeof dailyTime !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(dailyTime)))) throw Error('invalid');
+  const minutes = scheduleMode === 'interval' ? input.minutes : old?.minutes || 360;
+  const scheduleSince = scheduleMode !== (old?.scheduleMode || 'interval') || dailyTime !== (old?.dailyTime || null)
+    ? Date.now() : old?.scheduleSince;
   const slot = old?.slot || Array.from({ length: 64 }, (_, index) => index + 10)
     .find(test => !config.accounts.some(item => item.slot === test));
   if (!slot || !clean(input.name, 80) || !input.name.trim() || !email(input.appleId) ||
-      !integer(input.minutes, 15, 43200) || !integer(input.freeMiB, 64, 1048576) ||
+      !integer(minutes, 15, 43200) || !integer(input.freeMiB, 64, 1048576) ||
       !Object.hasOwn(engine.layouts, input.layout) || !clean(input.library, 120) ||
       !clean(input.folder, 1024)) throw Error('invalid');
   const folder = path.resolve(input.folder);
   const target = await store.destination(input.folder).catch(() => { throw Error('folder'); });
   const account = { id: old?.id || crypto.randomUUID(), slot, name: input.name.trim(), appleId: input.appleId.toLowerCase(),
     created: old?.created || Date.now(), folder, target, layout: input.layout, library: input.library.trim() || 'PrimarySync',
-    minutes: input.minutes, minFree: input.freeMiB * 1048576, enabled: input.enabled === true,
+    minutes, scheduleMode, dailyTime, scheduleSince, minFree: input.freeMiB * 1048576, enabled: input.enabled === true,
     xmp: input.xmp === true, adp: input.adp === true };
   for (const other of config.accounts.filter(item => item.id !== account.id)) {
     if (store.inside(target, other.target) || store.inside(other.target, target)) throw Error('overlap');
@@ -76,8 +84,7 @@ async function accountView(account) {
   const state = await store.read(engine.stateFile(account), {});
   const running = engine.jobs.get(account.id);
   const last = state.lastSuccess || null;
-  const scheduled = state.result === 'auth' ? null :
-    (state.result === 'success' ? last + account.minutes * 60_000 : (state.next || Date.now()));
+  const scheduled = dueAt(account, state);
   return { ...account, freeMiB: account.minFree / 1048576,
     status: !account.enabled ? 'disabled' : running?.auth ? 'auth' : running ? 'running' :
       state.result === 'running' ? 'error' : state.result || 'ready',
@@ -98,8 +105,8 @@ async function tick() {
   for (const account of config.accounts) {
     if (!account.enabled || engine.jobs.has(account.id)) continue;
     const state = await store.read(engine.stateFile(account), {}).catch(() => ({ result: 'auth' }));
-    const due = state.result === 'success' ? state.lastSuccess + account.minutes * 60_000 : state.next;
-    if (state.result !== 'auth' && (!due || due <= Date.now())) engine.start(account);
+    const due = dueAt(account, state);
+    if (due !== null && due <= Date.now()) engine.start(account);
   }
 }
 

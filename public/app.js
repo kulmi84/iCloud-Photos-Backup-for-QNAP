@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  scheduleMode:'Zeitplanung', scheduleInterval:'Intervall', scheduleDaily:'Täglich um', dailyClock:'Startzeit (Europe/Berlin)',
   newFolder:'Neuer Ordner', createFolder:'Anlegen', folderName:'Ordnername',
   countLegendCloud:'iCloud-Einträge: von Apple gemeldete Fotos und Videos.',
   countLegendChecked:'Geprüft: von iCloudPD verarbeitete Einträge.',
@@ -44,6 +45,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  scheduleMode:'Scheduling', scheduleInterval:'Interval', scheduleDaily:'Daily at', dailyClock:'Start time (Europe/Berlin)',
   newFolder:'New folder', createFolder:'Create', folderName:'Folder name',
   countLegendCloud:'iCloud items: photos and videos reported by Apple.',
   countLegendChecked:'Checked: items processed by iCloudPD.',
@@ -142,15 +144,24 @@ function show(view) {
     byId(nav.dataset.view).hidden = !current;
   }
 }
+function showScheduleFields(form) {
+  const daily = form.elements.namedItem('scheduleMode').value === 'daily';
+  byId('intervalField').hidden = daily;
+  byId('dailyField').hidden = !daily;
+  form.elements.namedItem('minutes').disabled = daily;
+  form.elements.namedItem('dailyTime').disabled = !daily;
+}
 function edit(account = {}) {
   const form = byId('accountForm');
-  const defaults = { id:'', name:'', appleId:'', folder:'', minutes:360, freeMiB:1024, layout:'month', library:'', enabled:true, adp:false, xmp:false };
+  const defaults = { id:'', name:'', appleId:'', folder:'', minutes:360, scheduleMode:'interval', dailyTime:'03:00', freeMiB:1024, layout:'month', library:'', enabled:true, adp:false, xmp:false };
   for (const [key,value] of Object.entries({ ...defaults, ...account })) {
     const field = form.elements.namedItem(key);
     if (!field) continue;
     if (field.type === 'checkbox') field.checked = value;
     else field.value = value;
   }
+  if (!form.elements.namedItem('dailyTime').value) form.elements.namedItem('dailyTime').value = '03:00';
+  showScheduleFields(form);
   form.hidden = false;
   form.elements.namedItem('name').focus();
 }
@@ -237,7 +248,7 @@ function line(account, settings) {
         if (overview.accounts.some(item => item.appleId === account.appleId && item.library === library)) continue;
         const name = account.name + ' · ' + (language === 'de' ? 'Geteilt' : 'Shared') + (index ? ' ' + (index+1) : '');
         actions.append(button('addShared',() => edit({ name, appleId:account.appleId, library, adp:account.adp,
-          layout:account.layout, minutes:account.minutes, xmp:account.xmp, freeMiB:account.freeMiB })));
+          layout:account.layout, minutes:account.minutes, scheduleMode:account.scheduleMode || 'interval', dailyTime:account.dailyTime, xmp:account.xmp, freeMiB:account.freeMiB })));
       }
     } else if (discovery) left.append(el('div',t('errors')[discovery.error] || t('librarySearchFailed'),'detail'));
   }
@@ -274,7 +285,8 @@ function renderSchedule(accounts) {
     const when = !account.enabled ? t('disabled') :
       account.status === 'auth' ? t('waitingAuth') :
       account.status === 'running' ? t('running') : t('next') + ' ' + date(account.next);
-    row.append(el('strong',account.name),el('span',t('every') + ' ' + interval,'detail'),el('span',when,'detail'));
+    const timing = account.scheduleMode === 'daily' ? t('scheduleDaily') + ' ' + account.dailyTime : t('every') + ' ' + interval;
+    row.append(el('strong',account.name),el('span',timing,'detail'),el('span',when,'detail'));
     return row;
   }) : [el('p',t('noAccounts'),'detail')]));
 }
@@ -418,11 +430,13 @@ byId('choose').onclick = () => {
   byId('accountForm').elements.namedItem('folder').value = folderState.current;
   byId('folders').close();
 };
+byId('accountForm').elements.namedItem('scheduleMode').onchange = () => showScheduleFields(byId('accountForm'));
 byId('accountForm').onsubmit = event => {
   event.preventDefault();
   const payload = Object.fromEntries(new FormData(event.currentTarget));
   for (const key of ['enabled','adp','xmp']) payload[key] = payload[key] === 'on';
-  for (const key of ['minutes','freeMiB']) payload[key] = Number(payload[key]);
+  payload.freeMiB = Number(payload.freeMiB);
+  if (payload.scheduleMode === 'interval') payload.minutes = Number(payload.minutes);
   execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
 };
 byId('closeNotice').onclick = () => notice('');

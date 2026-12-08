@@ -304,7 +304,7 @@ async function run(account, job) {
   };
   next = { ...next, history, result, error, exitCode, appleCode, phase, permissionsVersion, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
-    next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
+    next: result === 'auth' || account.scheduleMode === 'daily' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
   await store.write(stateFile(account), next);
 }
 

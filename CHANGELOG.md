@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25 · 2026-12-08
+
+- Select a fixed daily backup time in Europe/Berlin or keep interval scheduling per account.
+
 ## 0.1.24 · 2026-12-08
 
 - Show the bundled kulmi84 GitHub avatar in the app header.

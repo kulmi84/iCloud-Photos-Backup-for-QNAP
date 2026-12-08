@@ -4,6 +4,7 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const store = require('./storage');
 const { stateFile } = require('./engine');
+const { intervalMinutes } = require('./schedule');
 
 async function inspect(account, state, now = Date.now()) {
   const issues = [];
@@ -11,7 +12,7 @@ async function inspect(account, state, now = Date.now()) {
   catch (error) { issues.push(error.message === 'space' || error.code === 'ENOSPC' ? 'space' : 'unavailable'); }
   if (state.result === 'error') issues.push(state.error || 'engine');
   if (state.result === 'auth' || (state.result === 'running' && state.auth)) issues.push('auth');
-  if (now - (state.lastSuccess || account.created) > (account.minutes * 2 + 30) * 60_000) issues.push('stale');
+  if (now - (state.lastSuccess || account.created) > (intervalMinutes(account) * 2 + 30) * 60_000) issues.push('stale');
   return [...new Set(issues)];
 }
 
