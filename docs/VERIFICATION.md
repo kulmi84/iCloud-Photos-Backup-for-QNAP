@@ -30,6 +30,6 @@
 
 Der [Actions-Workflow](../.github/workflows/build-qpkg.yml) pinnt Engine, Node und QDK und erzeugt das x86_64-QPKG mit SHA-256-Datei. Der Workflow ist reproduzierbar aus denselben Eingaben ausführbar. QDK schreibt Zeitstempel in das Paket.
 
-Für den manuellen Linux-Build: `npm ci --ignore-scripts`, die im Workflow genannten Laufzeiten und QDK 2.5.3 vorbereiten, dann `NODE_BIN=… NODE_LICENSE=… ENGINE_BIN=… PORT_BRIDGE=… sh scripts/prepare-qdk-project.sh` ausführen. Bauen mit `qbuild --root build/iCloudPhotosBackup --build-arch x86_64 --build-dir "$PWD/dist"`. Paketprüfung mit `node scripts/inspect-qpkg.js dist/iCloudPhotosBackup_0.1.5_x86_64.qpkg`.
+Für den manuellen Linux-Build: `npm ci --ignore-scripts`, die im Workflow genannten Laufzeiten und QDK 2.5.3 vorbereiten, dann `NODE_BIN=… NODE_LICENSE=… ENGINE_BIN=… PORT_BRIDGE=… sh scripts/prepare-qdk-project.sh` ausführen. Bauen mit `qbuild --root build/iCloudPhotosBackup --build-arch x86_64 --build-dir "$PWD/dist"`. Paketprüfung mit `node scripts/inspect-qpkg.js dist/iCloudPhotosBackup_0.1.6_x86_64.qpkg`.
 
 Unter Windows kann Git Bash nach der Projektvorbereitung `QDK_PATH=… bash scripts/build-windows.sh` ausführen. Das Skript nutzt dieselbe QDK-Version mit lokalen Anpassungen für Dateikopie, Unix-Paketrechte und die dokumentierte QPKG-Größenprüfsumme. Es erzeugt kein QNAP-Signaturzertifikat.

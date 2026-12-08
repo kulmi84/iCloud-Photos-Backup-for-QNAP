@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 · 2026-12-08
+
+- Add a transparent margin to QTS icons so the rounded white frame fits inside the desktop icon mask.
+
 ## 0.1.5 · 2026-12-08
 
 - Route each iCloudPD authentication worker to a private loopback port, allowing QTS to keep port 8080.
