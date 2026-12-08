@@ -20,7 +20,13 @@
   <span id="noticeText" role="status"></span>
   <button id="closeNotice" type="button" aria-label="Schließen">×</button>
 </div>
-<section id="dashboard"><div id="summary" class="summary"></div><div class="card"><h2 data-t="backupStatus"></h2><div id="status"></div></div></section>
+<section id="dashboard">
+  <div class="dashboard-grid">
+    <div><div id="summary" class="summary"></div><div class="card"><h2 data-t="backupStatus"></h2><div id="status"></div></div></div>
+    <aside class="card" aria-labelledby="historyTitle"><h2 id="historyTitle" data-t="history"></h2><div id="history" class="history-list"></div></aside>
+  </div>
+  <section class="card" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle" data-t="schedule"></h2><div id="schedule"></div></section>
+</section>
 <section id="accounts" hidden><div class="card"><div class="heading"><h2 data-t="accounts"></h2><button id="add" data-t="add"></button></div><div id="accountList"></div></div>
 <form id="accountForm" class="card" hidden><h2 data-t="edit"></h2><input name="id" type="hidden"><div class="fields">
 <label><span data-t="name"></span><input name="name" maxlength="80" required></label>

@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  history:'Sicherungsverlauf', schedule:'Sicherungsplan', noRuns:'Noch keine Sicherungsläufe.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
   phaseStarting:'Start', phaseApple:'Apple-Anmeldung oder Mediatheksabfrage', phaseDownload:'Download',
   subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
   qulogHelp:'QNAP Notification Center stellt Warnungen nach deinen QTS-Regeln zu.', testWarning:'Testwarnung senden', warningSent:'Testwarnung an QuLog übergeben. Prüfe die Zustellung im QNAP Notification Center.',
@@ -37,6 +38,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  history:'Backup history', schedule:'Backup schedule', noRuns:'No backup runs yet.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
   phaseStarting:'Startup', phaseApple:'Apple sign-in or library lookup', phaseDownload:'Download',
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
   qulogHelp:'QNAP Notification Center delivers alerts according to your QTS rules.', testWarning:'Send test warning', warningSent:'Test warning submitted to QuLog. Check delivery in QNAP Notification Center.',
@@ -79,9 +81,9 @@ const t = key => (language === 'de' ? de : en)[key] || key;
 const date = value => value ? new Intl.DateTimeFormat('de-DE', { timeZone:'Europe/Berlin', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' }).format(value) : '–';
 const num = value => Intl.NumberFormat(language).format(value);
 const bytes = value => {
-  const units = ['B','KiB','MiB','GiB','TiB'];
-  const unit = Math.min(4, Math.floor(Math.log(Math.max(1,value))/Math.log(1024)));
-  return Intl.NumberFormat(language,{ maximumFractionDigits:2 }).format(value / 1024 ** unit) + ' ' + units[unit];
+  const units = ['B','KB','MB','GB','TB'];
+  const unit = Math.min(4, Math.floor(Math.log(Math.max(1,value))/Math.log(1000)));
+  return Intl.NumberFormat(language,{ maximumFractionDigits:2 }).format(value / 1000 ** unit) + ' ' + units[unit];
 };
 let overview = null;
 let folderState = null;
@@ -177,10 +179,10 @@ function line(account, settings) {
   if (settings) left.append(el('div',account.appleId + ' · ' + account.folder,'detail'));
   else {
     const totals = account.totals || {};
-    left.append(el('div',[
-      t('latest') + ' ' + date(account.last), t('next') + ' ' + date(account.next),
-      t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0), t('newFiles') + ' ' + num(account.downloaded)
-    ].join(' · '),'detail'));
+    const details = [t('latest') + ' ' + date(account.last), t('next') + ' ' + date(account.next),
+      t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0)];
+    if (account.downloaded > 0) details.push(t('newFiles') + ' ' + num(account.downloaded));
+    left.append(el('div',details.join(' · '),'detail'));
     if (account.error) {
       const phaseLabels = { starting:'phaseStarting', apple:'phaseApple', download:'phaseDownload' };
       const details = [t('errors')[account.error] || t(account.error)];
@@ -210,6 +212,34 @@ function line(account, settings) {
   row.append(left,actions);
   return row;
 }
+function renderHistory(accounts) {
+  const runs = accounts.flatMap(account => account.history.map(run => ({ ...run, name: account.name })))
+    .sort((a,b) => b.finished - a.finished).slice(0, 20);
+  byId('history').replaceChildren(...(runs.length ? runs.map(run => {
+    const row = el('article',undefined,'history-entry');
+    const caption = el('div',undefined,'history-caption');
+    caption.append(el('strong',run.name), el('span',t(run.result),'badge ' + run.result));
+    const details = [date(run.finished)];
+    if (run.newFiles > 0) details.push(t('newFiles') + ' ' + num(run.newFiles));
+    if (run.error && run.result === 'error') details.push(t('errors')[run.error] || t(run.error));
+    row.append(caption,el('div',details.join(' · '),'detail'));
+    return row;
+  }) : [el('p',t('noRuns'),'detail')]));
+}
+
+function renderSchedule(accounts) {
+  byId('schedule').replaceChildren(...(accounts.length ? accounts.map(account => {
+    const row = el('article',undefined,'schedule-row');
+    const interval = account.minutes % 60 === 0 ? num(account.minutes / 60) + ' ' + t('hoursUnit') :
+      num(account.minutes) + ' ' + t('minutesUnit');
+    const when = !account.enabled ? t('disabled') :
+      account.status === 'auth' ? t('waitingAuth') :
+      account.status === 'running' ? t('running') : t('next') + ' ' + date(account.next);
+    row.append(el('strong',account.name),el('span',t('every') + ' ' + interval,'detail'),el('span',when,'detail'));
+    return row;
+  }) : [el('p',t('noAccounts'),'detail')]));
+}
+
 function render() {
   const accounts = overview.accounts;
   const totals = accounts.reduce((sum, item) => {
@@ -225,6 +255,8 @@ function render() {
   }));
   byId('status').replaceChildren(...(accounts.length ? accounts.map(account => line(account,false)) : [el('p',t('noAccounts'))]));
   byId('accountList').replaceChildren(...(accounts.length ? accounts.map(account => line(account,true)) : [el('p',t('noAccounts'))]));
+  renderHistory(accounts);
+  renderSchedule(accounts);
   byId('version').textContent = 'iCloud Photos Backup ' + overview.version + ' · iCloudPD ' + overview.engine;
   const watchdog = overview.watchdog;
   byId('health').textContent = watchdog.checked ? date(watchdog.checked) + ' · ' + (watchdog.findings.join(' / ') || t('noIssues')) : t('notChecked');

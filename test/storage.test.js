@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure } = require('../src/engine');
+const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -63,4 +63,16 @@ test('only a completed exit-zero run clears transient indexing errors', () => {
   assert.equal(engineFailure(1, completion, 'appleIndexing'), 'appleIndexing');
   recordEngineCompletion(completion, '2026-12-08 12:47:00 ERROR Could not download IMG_7245.HEIC');
   assert.equal(engineFailure(0, completion, 'appleIndexing'), 'appleDownload');
+});
+
+
+test('backup history seeds the last recorded run when updating', () => {
+  assert.deepEqual(backupHistory({ finished: 20, lastSuccess: 10, result: 'error', error: 'engine' }), [
+    { finished: 20, result: 'error', error: 'engine', newFiles: undefined },
+    { finished: 10, result: 'success' }
+  ]);
+  assert.deepEqual(backupHistory({ finished: 10, lastSuccess: 10, result: 'success', totals: { newFiles: 0 } }), [
+    { finished: 10, result: 'success', error: undefined, newFiles: 0 }
+  ]);
+  assert.deepEqual(backupHistory({ history: [{ finished: 8, result: 'success' }] }), [{ finished: 8, result: 'success' }]);
 });

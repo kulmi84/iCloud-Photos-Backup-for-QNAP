@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.16 · 2026-12-08
+
+- Add a persistent backup history and a per-account schedule to the dashboard.
+- Use decimal storage units and hide the new-files counter when it is zero.
+
 ## 0.1.15 · 2026-12-08
 
 - Inherit QNAP destination permissions for published media and repair legacy permissions of identified archive hard links on the first run.

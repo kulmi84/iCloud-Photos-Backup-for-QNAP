@@ -54,6 +54,21 @@ function engineFailure(exitCode, completion, diagnosis) {
   return diagnosis || (completion.indexing ? 'appleIndexing' : (exitCode === 2 ? 'engineArgs' : 'engine'));
 }
 
+function backupHistory(state) {
+  if (Array.isArray(state.history)) return state.history;
+  const history = [];
+  if (state.finished && ['success', 'error', 'auth'].includes(state.result)) {
+    history.push({
+      finished: state.finished, result: state.result, error: state.error,
+      newFiles: state.totals?.newFiles
+    });
+  }
+  if (state.lastSuccess && state.lastSuccess !== history[0]?.finished) {
+    history.push({ finished: state.lastSuccess, result: 'success' });
+  }
+  return history;
+}
+
 function engineArgs(account, cookies, work) {
   return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
     '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
@@ -113,7 +128,7 @@ function signal(job, sig) {
 
 async function run(account, job) {
   const previous = await store.read(stateFile(account), {});
-  let next = { ...previous, started: Date.now(), result: 'running', next: null, error: null };
+  let next = { ...previous, history: backupHistory(previous), started: Date.now(), result: 'running', next: null, error: null };
   await store.write(stateFile(account), next);
   let result = 'error';
   let error = 'engine';
@@ -239,7 +254,8 @@ async function run(account, job) {
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
-  next = { ...next, result, error, exitCode, appleCode, phase, permissionsVersion, auth: null, finished: now, failures, totals: totals || previous.totals,
+  const history = [{ finished: now, result, error, newFiles: totals?.newFiles }, ...next.history].slice(0, 20);
+  next = { ...next, history, result, error, exitCode, appleCode, phase, permissionsVersion, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
     next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
   await store.write(stateFile(account), next);
@@ -272,4 +288,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory };
