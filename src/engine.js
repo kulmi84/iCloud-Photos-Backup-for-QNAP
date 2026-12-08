@@ -14,6 +14,23 @@ const authStates = new Set(['need_password', 'need_mfa', 'supplied_password', 's
 const workerHost = slot => '127.0.1.' + slot;
 const stateFile = account => 'status-' + account.id + '.json';
 
+// Persist only known reason codes, never downloader output.
+const diagnostics = [
+  ['appleWebAccess', /web access to iCloud data is disabled|access iCloud data on the web/i],
+  ['appleConsent', /device consent|approval.*trusted device|timed out.*consent/i],
+  ['appleLibrary', /Unknown library:|library is still indexing/i],
+  ['appleSignIn', /invalid email\/password|failed to initiate srp|failed to verify two.factor|invalid authentication token|failed to log in/i],
+  ['appleTLS', /certificate.verify.failed|SSLCertVerificationError|unable to get local issuer certificate/i],
+  ['appleNetwork', /could not connect to iCloud|name resolution|connection (?:refused|timed out|lost)|network is unreachable|ReadTimeout|ConnectTimeout/i],
+  ['space', /No space left on device|Disk quota exceeded/i],
+  ['unavailable', /read.only file system|Permission denied|Could not create folder/i],
+  ['appleDownload', /Could not download|Could not find URL to download|IOError while writing file/i]
+];
+
+function reportableError(line) {
+  return diagnostics.find(([, pattern]) => pattern.test(line))?.[0] || null;
+}
+
 function engineArgs(account, cookies, work) {
   return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
     '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
@@ -82,6 +99,8 @@ async function run(account, job) {
   let handshakeTimer;
   let totals;
   let warnings = false;
+  let diagnosis = null;
+  let exitCode = null;
   try {
     const archive = await store.checkFolder(account.folder, account.minFree);
     if (archive !== account.target) throw Error('folder');
@@ -117,14 +136,19 @@ async function run(account, job) {
       proof.on('error', () => {});
       handshakeTimer = setTimeout(() => signal(job, 'SIGKILL'), 30_000);
     }
+    const observe = line => {
+      if (/\bERROR\b|\bCRITICAL\b/.test(line.slice(0, 40))) warnings = true;
+      diagnosis ||= reportableError(line);
+    };
     const output = stream => {
       stream.setEncoding('utf8');
       let tail = '';
       stream.on('data', chunk => {
         const lines = (tail + chunk).split(/[\r\n]/);
         tail = lines.pop().slice(-1024);
-        if (lines.some(line => /\bERROR\b|\bCRITICAL\b/.test(line.slice(0, 40)))) warnings = true;
+        for (const line of lines) observe(line);
       });
+      stream.on('end', () => { if (tail) observe(tail); });
     };
     output(job.child.stdout);
     output(job.child.stderr);
@@ -154,6 +178,7 @@ async function run(account, job) {
       job.child.once('error', reject);
       job.child.once('close', resolve);
     });
+    exitCode = Number.isInteger(code) ? code : null;
     clearInterval(polling);
     job.finished = true;
     await stateUpdate;
@@ -165,6 +190,7 @@ async function run(account, job) {
     else if (totals.conflicts) error = 'conflict';
     else if (totals.partial) error = 'partial';
     else if (code === 0 && !warnings) { result = 'success'; error = null; }
+    else error = diagnosis || (code === 2 ? 'engineArgs' : 'engine');
   } catch (cause) {
     if (['space', 'folder', 'symlink', 'interrupted', 'portBridge'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
@@ -173,7 +199,7 @@ async function run(account, job) {
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
-  next = { ...next, result, error, auth: null, finished: now, failures, totals: totals || previous.totals,
+  next = { ...next, result, error, exitCode, auth: null, finished: now, failures, totals: totals || previous.totals,
     lastSuccess: result === 'success' ? now : previous.lastSuccess,
     next: result === 'auth' ? null : now + (result === 'success' ? account.minutes : Math.min(account.minutes, 5 * 2 ** Math.min(failures - 1, 5))) * 60_000 };
   await store.write(stateFile(account), next);
@@ -206,4 +232,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError };

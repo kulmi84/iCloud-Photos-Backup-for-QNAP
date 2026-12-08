@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 · 2026-12-08
+
+- Display known iCloudPD error reasons and the process exit code without retaining raw downloader output.
+
 ## 0.1.6 · 2026-12-08
 
 - Add a transparent margin to QTS icons so the rounded white frame fits inside the desktop icon mask.

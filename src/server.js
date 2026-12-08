@@ -86,7 +86,7 @@ async function accountView(account) {
     error: state.result === 'running' && !running ? 'interrupted' : state.error,
     last, next: account.enabled && !running ? scheduled : null, totals: state.totals,
     progress: running?.progress || 0, downloaded: running?.downloaded ?? state.totals?.newFiles ?? 0,
-    finished: state.finished };
+    finished: state.finished, exitCode: state.result === 'error' ? state.exitCode : null };
 }
 
 async function tick() {

@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs } = require('../src/engine');
+const { engineArgs, reportableError } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -40,4 +40,12 @@ test('engine args are download-only, original quality and independent per accoun
   for (const arg of ['--password','keyring','--auto-delete','--delete-after-download','--prune-orphans','--set-exif-datetime']) {
     assert.ok(!args.includes(arg));
   }
+});
+
+
+test('engine diagnosis stores a known category without upstream private details', () => {
+  assert.equal(reportableError('Web access to iCloud data is disabled: person@example.invalid'), 'appleWebAccess');
+  assert.equal(reportableError('SSLCertVerificationError: unable to get local issuer certificate'), 'appleTLS');
+  assert.equal(reportableError('Unknown library: private example'), 'appleLibrary');
+  assert.equal(reportableError('arbitrary line with an Apple ID or session token'), null);
 });

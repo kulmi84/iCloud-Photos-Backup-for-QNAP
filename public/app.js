@@ -18,6 +18,14 @@ const de = {
     busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
     https:'Öffne die App über den HTTPS-Zugang von QTS.',
     unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
+    appleWebAccess:'Apple meldet, dass der Zugriff auf iCloud-Daten im Web deaktiviert ist.',
+    appleConsent:'Die Freigabe auf einem vertrauenswürdigen Apple-Gerät fehlt oder ist abgelaufen.',
+    appleLibrary:'iCloudPD kann die ausgewählte Mediathek nicht laden. Mediathek-ID und Apple-Fotos-Status prüfen.',
+    appleSignIn:'Apple hat die Anmeldung oder die gespeicherte Sitzung abgelehnt.',
+    appleTLS:'Die sichere Verbindung zu Apple konnte nicht geprüft werden.',
+    appleNetwork:'Der iCloud-Dienst war während des Laufs nicht erreichbar.',
+    appleDownload:'iCloudPD konnte mindestens eine Datei nicht vollständig laden oder schreiben.',
+    engineArgs:'iCloudPD hat seine Startoptionen oder eine Eingabe abgelehnt.',
     interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
@@ -40,6 +48,14 @@ const en = {
     busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
     https:'Open the app through QTS over HTTPS.',
     unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
+    appleWebAccess:'Apple reports that access to iCloud data on the web is disabled.',
+    appleConsent:'Approval on a trusted Apple device is missing or expired.',
+    appleLibrary:'iCloudPD cannot load the selected library. Check the library ID and Apple Photos status.',
+    appleSignIn:'Apple rejected the sign-in or the saved session.',
+    appleTLS:'The secure connection to Apple could not be verified.',
+    appleNetwork:'iCloud was unreachable during the run.',
+    appleDownload:'iCloudPD could not download or write at least one complete file.',
+    engineArgs:'iCloudPD rejected its arguments or input.',
     interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
     partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.', portBridge:'iCloudPD did not open its private sign-in port.'}
 };
@@ -151,7 +167,10 @@ function line(account, settings) {
       t('latest') + ' ' + date(account.last), t('next') + ' ' + date(account.next),
       t('files') + ' ' + num(totals.files || 0), bytes(totals.bytes || 0), t('newFiles') + ' ' + num(account.downloaded)
     ].join(' · '),'detail'));
-    if (account.error) left.append(el('div',t('errors')[account.error] || t(account.error),'detail'));
+    if (account.error) {
+      const code = Number.isInteger(account.exitCode) ? ' · iCloudPD Exit-Code ' + account.exitCode : '';
+      left.append(el('div',(t('errors')[account.error] || t(account.error)) + code,'detail'));
+    }
     if (account.status === 'running') {
       const meter = el('progress'); meter.max = 100; if (account.progress) meter.value = account.progress;
       meter.setAttribute('aria-label',t('running')); left.append(meter);
