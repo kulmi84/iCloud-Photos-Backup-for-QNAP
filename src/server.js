@@ -183,9 +183,9 @@ async function main() {
     const { smtp, ...upgraded } = config;
     await save(upgraded);
   }
-  const [html, css, js, logo] = await Promise.all(['index.html', 'style.css', 'app.js', 'logo.png'].map(file => fs.readFile(path.join(web, file), file.endsWith('.png') ? 'base64' : 'utf8')));
+  const [html, css, js] = await Promise.all(['index.html', 'style.css', 'app.js'].map(file => fs.readFile(path.join(web, file), 'utf8')));
   page = html.replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
-    .replace('%%LOGO%%', () => 'data:image/png;base64,' + logo).replace('%%SCRIPT%%', () => 'const token=' + JSON.stringify(csrf) +
+    .replace('%%SCRIPT%%', () => 'const token=' + JSON.stringify(csrf) +
       ';const apiRoot=' + JSON.stringify(store.qnap ? prefix + '/api/' : '/api/') + ';\n' + js);
   const server = http.createServer((req, res) => void route(req, res).catch(error => {
     if (!res.headersSent && !res.destroyed) json(res, 400, { error: errors.has(error.message) ? error.message : 'unavailable' });
