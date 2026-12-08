@@ -14,7 +14,7 @@ Pro Profil wird genau eine Mediathek gesichert. Ein leeres Feld verwendet die pe
 
 iCloudPD durchsucht die Mediathek bei jedem Lauf vollständig. Bereits passende lokale Dateien werden bei der inkrementellen Sicherung wiederverwendet. Der versteckte Ordner .icloudpd-work-… im Ziel enthält den Downloadbestand und wiederaufnehmbare Teildateien. Sichere ihn gemeinsam mit dem Archiv, wenn du den Bestand später auf ein anderes Volume übertragen willst. Die sichtbaren Originale nutzen auf demselben Dateisystem Hardlinks. Das spart eine zweite physische Kopie. XMP-Dateien werden separat veröffentlicht. Verwalte das Archiv und den versteckten Ordner als schreibgeschützten Bestand für gewöhnliche Freigabenutzer.
 
-iCloudPD sucht vorhandene Dateien anhand der bei einem Lauf eingestellten Ordnerstruktur. Ein Wechsel von Jahr/Monat nach Jahr/Monat/Tag verändert den Suchpfad und kann zu vollständigen Neudownloads führen. Deshalb sperrt die App Ziel, Apple-ID, Mediathek und Layout nach dem ersten begonnenen Lauf. Für ein anderes Layout kann das alte Profil deaktiviert und ein neues Profil mit einem neuen Ordner angelegt werden. Eine automatische Archivmigration gibt es in Version 0.1.19 nicht.
+iCloudPD sucht vorhandene Dateien anhand der bei einem Lauf eingestellten Ordnerstruktur. Ein Wechsel von Jahr/Monat nach Jahr/Monat/Tag verändert den Suchpfad und kann zu vollständigen Neudownloads führen. Deshalb sperrt die App Ziel, Apple-ID, Mediathek und Layout nach dem ersten begonnenen Lauf. Für ein anderes Layout kann das alte Profil deaktiviert und ein neues Profil mit einem neuen Ordner angelegt werden. Eine automatische Archivmigration gibt es in Version 0.1.20 nicht.
 
 ## Zugriffsrechte
 

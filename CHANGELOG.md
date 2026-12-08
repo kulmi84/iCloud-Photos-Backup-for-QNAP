@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 · 2026-12-08
+
+- Restore the black QTS desktop icon with the full cloud wordmark.
+
 ## 0.1.19 · 2026-12-08
 
 - Add a black outline to the cloud in the app header.
