@@ -38,7 +38,10 @@ test('web settings are guarded, isolated and persisted', async t => {
     assert.equal(page?.status,200);
     const html = await page.text();
     assert.match(html, /<button id="closeNotice" type="button" aria-label="Schließen">×<\/button>/);
-    assert.match(html, /<svg class="app-logo"[^>]+aria-hidden="true">/);
+    const logo = html.match(/<svg class="app-logo"[^>]+aria-hidden="true">([\s\S]+?)<\/svg>/)[1];
+    assert.match(logo, />iCloud<\/text>/);
+    assert.match(logo, />Fotos Backup<\/text>/);
+    assert.doesNotMatch(logo, /<rect\b/);
     const token = html.match(/const token="([0-9a-f]{64})"/)[1];
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);
     assert.equal((await fetch(url + '/api/overview')).status,403);

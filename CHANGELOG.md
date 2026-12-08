@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14 · 2026-12-08
+
+- Show the full cloud and gear wordmark in the app header on a transparent background.
+
 ## 0.1.13 · 2026-12-08
 
 - Treat transient Apple indexing errors as resolved when iCloudPD confirms a complete backup and exits successfully. Keep genuine download and archive errors visible.
