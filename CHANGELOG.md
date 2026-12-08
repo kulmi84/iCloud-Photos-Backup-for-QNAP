@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0 · Build 0812.2 · 2026-12-08
+
+- Place the backup schedule under the status and extend the history column alongside both sections.
+
+## 1.0.0 · Build 0812.1 · 2026-12-08
+
+- Keep the full kulmi84 wordmark visible and center the dashboard status badge.
+
+## 1.0.0 · Build 0812 · 2026-12-08
+
+- Use the scalable kulmi84 gear logo with the Code wordmark in the app header.
+- Restyle the interface with charcoal surfaces, clearer metrics and readable status colors.
+
 ## 0.1.27 · 2026-12-08
 
 - Start all idle enabled backup profiles from the dashboard with a single button.

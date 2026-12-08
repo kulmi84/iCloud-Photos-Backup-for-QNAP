@@ -3,7 +3,7 @@
 <title>iCloud Photos Backup for QNAP</title><style nonce="%%NONCE%%">%%STYLE%%</style></head>
 <body><main>
 <header>
-<img class="app-logo" src="%%AVATAR%%" width="64" height="64" alt="kulmi84">
+<img class="app-logo" src="%%AVATAR%%" width="126" height="58" alt="kulmi84">
 <div><h1>iCloud Photos Backup</h1><p data-t="subtitle"></p></div>
 <label class="language"><span class="sr" data-t="language"></span><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label></header>
 <nav aria-label="iCloud Photos Backup"><button data-view="dashboard" data-t="dashboard"></button><button data-view="accounts" data-t="accounts"></button><button data-view="notifications" data-t="notifications"></button></nav>
@@ -13,10 +13,11 @@
 </div>
 <section id="dashboard">
   <div class="dashboard-grid">
-    <div><div id="summary" class="summary"></div><div class="card"><div class="heading"><h2 data-t="backupStatus"></h2><button class="primary" type="button" id="runAll" data-t="runAll" disabled></button></div><div id="status"></div></div></div>
-    <aside class="card" aria-labelledby="historyTitle"><h2 id="historyTitle" data-t="history"></h2><div id="history" class="history-list"></div></aside>
+    <div class="dashboard-main"><div id="summary" class="summary"></div><div class="card"><div class="heading"><h2 data-t="backupStatus"></h2><button class="primary" type="button" id="runAll" data-t="runAll" disabled></button></div><div id="status"></div></div>
+      <section class="card" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle" data-t="schedule"></h2><div id="schedule"></div></section>
+    </div>
+    <aside class="card history-card" aria-labelledby="historyTitle"><h2 id="historyTitle" data-t="history"></h2><div id="history" class="history-list"></div></aside>
   </div>
-  <section class="card" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle" data-t="schedule"></h2><div id="schedule"></div></section>
 </section>
 <section id="accounts" hidden><div class="card"><div class="heading"><h2 data-t="accounts"></h2><button id="add" data-t="add"></button></div><div id="accountList"></div></div>
 <form id="accountForm" class="card" hidden><h2 data-t="edit"></h2><input name="id" type="hidden"><div class="fields">

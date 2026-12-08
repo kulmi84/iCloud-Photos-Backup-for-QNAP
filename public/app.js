@@ -313,7 +313,7 @@ function render() {
   byId('accountList').replaceChildren(...(accounts.length ? accounts.map(account => line(account,true)) : [el('p',t('noAccounts'))]));
   renderHistory(accounts);
   renderSchedule(accounts);
-  byId('version').textContent = 'iCloud Photos Backup ' + overview.version + ' · iCloudPD ' + overview.engine;
+  byId('version').textContent = 'iCloud Photos Backup ' + overview.version + ' Build ' + overview.build + ' · iCloudPD ' + overview.engine;
   const watchdog = overview.watchdog;
   byId('health').textContent = watchdog.checked ? date(watchdog.checked) + ' · ' + (watchdog.findings.join(' / ') || t('noIssues')) : t('notChecked');
   if (watchdog.notificationError) byId('health').append(el('p',t('errors').qulogFailed));

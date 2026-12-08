@@ -38,8 +38,8 @@ test('web settings are guarded, isolated and persisted', async t => {
     assert.equal(page?.status,200);
     const html = await page.text();
     assert.match(html, /<button id="closeNotice" type="button" aria-label="Schließen">×<\/button>/);
-    const logo = html.match(/<img class="app-logo" src="data:image\/png;base64,([^"]+)"[^>]+alt="kulmi84">/)[1];
-    assert.deepEqual(Buffer.from(logo,'base64'), await fs.readFile('public/kulmi84.png'));
+    const logo = html.match(/<img class="app-logo" src="data:image\/svg\+xml;base64,([^"]+)"[^>]+alt="kulmi84">/)[1];
+    assert.deepEqual(Buffer.from(logo,'base64'), await fs.readFile('public/kulmi84.svg'));
     const token = html.match(/const token="([0-9a-f]{64})"/)[1];
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);
     assert.equal((await fetch(url + '/api/overview')).status,403);

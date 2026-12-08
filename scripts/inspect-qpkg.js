@@ -29,11 +29,12 @@ for (let offset = 0; offset + 512 <= tar.length;) {
   offset += 512 + Math.ceil(count / 512) * 512;
 }
 for (const name of ['app/package.json','app/LICENSE','app/NODEJS-LICENSE','app/ICLOUDPD-LICENSE',
-  'app/src/server.js','app/src/monitor.js','app/public/index.html','app/public/kulmi84.png','.qpkg_icon.gif','.qpkg_icon_80.gif','.qpkg_icon_gray.gif',
+  'app/src/server.js','app/src/monitor.js','app/public/index.html','app/public/kulmi84.svg','.qpkg_icon.gif','.qpkg_icon_80.gif','.qpkg_icon_gray.gif',
   'iCloudPhotosBackup.sh','bin/node','bin/icloudpd','bin/worker-port.so','bin/archive-permissions']) {
   assert.ok(entries.get(name)?.data.length, 'Missing ' + name);
 }
-const version = require('../package.json').version;
+const { version, build } = require('../package.json');
+assert.equal(JSON.parse(entries.get('app/package.json').data).build, build);
 assert.equal(JSON.parse(entries.get('app/package.json').data).version,version);
 assert.equal(path.basename(pkg),'iCloudPhotosBackup_' + version + '_x86_64.qpkg');
 for (const name of ['iCloudPhotosBackup.sh','bin/node','bin/icloudpd','bin/archive-permissions']) assert.ok(entries.get(name).mode & 0o111,name);

@@ -140,7 +140,7 @@ async function route(req, res) {
     if (uri === '/folders') return json(res, 200, await store.listFolders(url.searchParams.get('path') || undefined));
     if (uri === '/overview') {
       const accounts = await Promise.all(config.accounts.map(accountView));
-      return json(res, 200, { accounts, version: pkg.version, engine: '1.35.0',
+      return json(res, 200, { accounts, version: pkg.version, build: pkg.build, engine: '1.35.0',
         watchdog: await store.read('watchdog.json', {}) });
     }
     return json(res, 404, { error: 'invalid' });
@@ -204,8 +204,8 @@ async function main() {
     await save(upgraded);
   }
   const [html, css, js] = await Promise.all(['index.html', 'style.css', 'app.js'].map(file => fs.readFile(path.join(web, file), 'utf8')));
-  const avatar = await fs.readFile(path.join(web, 'kulmi84.png'), 'base64');
-  page = html.replace('%%AVATAR%%', () => 'data:image/png;base64,' + avatar).replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
+  const avatar = await fs.readFile(path.join(web, 'kulmi84.svg'), 'base64');
+  page = html.replace('%%AVATAR%%', () => 'data:image/svg+xml;base64,' + avatar).replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
     .replace('%%SCRIPT%%', () => 'const token=' + JSON.stringify(csrf) +
       ';const apiRoot=' + JSON.stringify(store.qnap ? prefix + '/api/' : '/api/') + ';\n' + js);
   const server = http.createServer((req, res) => void route(req, res).catch(error => {
