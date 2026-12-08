@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.21 · 2026-12-08
+
+- Increase the size of the outlined vector wordmark for clearer lettering in the app header.
+
 ## 0.1.20 · 2026-12-08
 
 - Restore the black QTS desktop icon with the full cloud wordmark.
