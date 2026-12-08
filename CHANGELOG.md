@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24 · 2026-12-08
+
+- Show the bundled kulmi84 GitHub avatar in the app header.
+
 ## 0.1.23 · 2026-12-08
 
 - Add an expandable destination tree and create subfolders with inherited share permissions.

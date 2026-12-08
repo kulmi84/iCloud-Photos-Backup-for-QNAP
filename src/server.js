@@ -188,7 +188,8 @@ async function main() {
     await save(upgraded);
   }
   const [html, css, js] = await Promise.all(['index.html', 'style.css', 'app.js'].map(file => fs.readFile(path.join(web, file), 'utf8')));
-  page = html.replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
+  const avatar = await fs.readFile(path.join(web, 'kulmi84.png'), 'base64');
+  page = html.replace('%%AVATAR%%', () => 'data:image/png;base64,' + avatar).replaceAll('%%NONCE%%', csrf).replace('%%STYLE%%', () => css)
     .replace('%%SCRIPT%%', () => 'const token=' + JSON.stringify(csrf) +
       ';const apiRoot=' + JSON.stringify(store.qnap ? prefix + '/api/' : '/api/') + ';\n' + js);
   const server = http.createServer((req, res) => void route(req, res).catch(error => {
