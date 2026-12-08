@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27 · 2026-12-08
+
+- Start all idle enabled backup profiles from the dashboard with a single button.
+
 ## 0.1.26 · 2026-12-08
 
 - Round the corners of the black QTS app icons.

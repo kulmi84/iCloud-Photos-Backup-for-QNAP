@@ -151,6 +151,15 @@ async function route(req, res) {
   }
   const input = await body(req);
   if (uri === '/folders') return json(res, 201, await store.createFolder(input.parent, input.name));
+  if (uri === '/runall') {
+    const started = await serialized(() => {
+      if (shuttingDown) throw Error('interrupted');
+      const ready = config.accounts.filter(account => account.enabled && !engine.jobs.has(account.id));
+      for (const account of ready) engine.start(account);
+      return ready.length;
+    });
+    return json(res, 202, { started });
+  }
   if (uri === '/testwarning') {
     if (!store.qnap) throw Error('qulogFailed');
     await monitor.writeQuLog('Watchdog: TESTWARNUNG – manuell ausgelöster Benachrichtigungstest.');

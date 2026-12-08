@@ -1,5 +1,6 @@
 'use strict';
 const de = {
+  runAll:'Alles sichern', startedAll:'Gestartete Sicherungen', noReadyJobs:'Gerade ist kein aktiviertes Profil für einen neuen Lauf frei.',
   scheduleMode:'Zeitplanung', scheduleInterval:'Intervall', scheduleDaily:'Täglich um', dailyClock:'Startzeit (Europe/Berlin)',
   newFolder:'Neuer Ordner', createFolder:'Anlegen', folderName:'Ordnername',
   countLegendCloud:'iCloud-Einträge: von Apple gemeldete Fotos und Videos.',
@@ -45,6 +46,7 @@ const de = {
     partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
+  runAll:'Back up all', startedAll:'Backups started', noReadyJobs:'No enabled profile is ready for a new run.',
   scheduleMode:'Scheduling', scheduleInterval:'Interval', scheduleDaily:'Daily at', dailyClock:'Start time (Europe/Berlin)',
   newFolder:'New folder', createFolder:'Create', folderName:'Folder name',
   countLegendCloud:'iCloud items: photos and videos reported by Apple.',
@@ -100,6 +102,7 @@ const bytes = value => {
   return Intl.NumberFormat(language,{ maximumFractionDigits:2 }).format(value / 1000 ** unit) + ' ' + units[unit];
 };
 let overview = null;
+let startingAll = false;
 let folderState = null;
 let folderRoot = null;
 const folderCache = new Map();
@@ -293,6 +296,8 @@ function renderSchedule(accounts) {
 
 function render() {
   const accounts = overview.accounts;
+  byId('runAll').disabled = startingAll || !accounts.some(item => item.enabled &&
+    item.status !== 'running' && (item.status !== 'auth' || item.auth === 'required'));
   const totals = accounts.reduce((sum, item) => {
     for (const key of Object.keys(sum)) sum[key] += item.totals?.[key] || 0;
     return sum;
@@ -440,6 +445,18 @@ byId('accountForm').onsubmit = event => {
   execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
 };
 byId('closeNotice').onclick = () => notice('');
+byId('runAll').onclick = () => execute(async () => {
+  startingAll = true;
+  byId('runAll').disabled = true;
+  try {
+    const { started } = await call('runall',{});
+    notice(started ? t('startedAll') + ' ' + num(started) : t('noReadyJobs'));
+    await refresh();
+  } finally {
+    startingAll = false;
+    if (overview) render();
+  }
+});
 byId('testWarning').onclick = () => execute(async () => { await call('testwarning',{}); notice(t('warningSent')); });
 byId('testWatchdog').onclick = () => execute(async () => {
   const { findings } = await call('testwatchdog',{}); notice(findings.join('\n') || t('noIssues'));

@@ -26,7 +26,7 @@ test('web settings are guarded, isolated and persisted', async t => {
   await fs.mkdir(dir,{ mode:0o700 });
   await fs.writeFile(path.join(dir,'config.json'), JSON.stringify({ accounts:[], smtp:{ password:'legacy-example' } }), { mode:0o600 });
   const child = spawn(process.execPath,['src/server.js'],{ env:{ ...process.env, IPB_QNAP:'0',
-    IPB_PORT:String(port), IPB_SHARE:share, IPB_DATA:dir }, stdio:'ignore' });
+    IPB_PORT:String(port), IPB_SHARE:share, IPB_DATA:dir, IPB_ENGINE:path.join(temp,'missing-engine') }, stdio:'ignore' });
   try {
     const url = 'http://127.0.0.1:' + port;
     let page;
@@ -63,12 +63,19 @@ test('web settings are guarded, isolated and persisted', async t => {
     assert.equal((await (await request('folders',{ parent:temp, name:'outside' })).json()).error,'folder');
     const response = await (await request('overview')).json();
     assert.equal(response.accounts[0].status,'disabled');
+    assert.deepEqual(await (await request('runall',{})).json(),{ started:0 });
     assert.equal((await (await request('run',{ id:response.accounts[0].id })).json()).error,'busy');
     const saved = JSON.parse(await fs.readFile(path.join(dir,'config.json'),'utf8'));
     assert.equal(saved.accounts.length,1);
     assert.equal(Object.hasOwn(saved,'smtp'),false);
     assert.equal(Object.hasOwn(response,'smtp'),false);
     assert.equal((await (await request('testwarning',{})).json()).error,'qulogFailed');
+    const active = { ...data, id:response.accounts[0].id, enabled:true, scheduleMode:'daily', dailyTime:'03:00' };
+    assert.equal((await request('account',active)).status,200);
+    assert.equal((await request('account',{ ...active, id:'', folder:directory })).status,200);
+    const runAll = await request('runall',{});
+    assert.equal(runAll.status,202);
+    assert.deepEqual(await runAll.json(),{ started:2 });
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       await new Promise(resolve => { child.once('close',resolve); child.kill(); });
