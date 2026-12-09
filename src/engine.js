@@ -85,6 +85,11 @@ function backupHistory(state) {
   return history;
 }
 
+function recentBackupHistory(history, now = Date.now()) {
+  const cutoff = now - 7 * 24 * 60 * 60 * 1000;
+  return history.filter(run => run.finished >= cutoff);
+}
+
 function engineArgs(account, cookies, work, listLibraries = false) {
   return ['--webui-host', workerHost(account.slot), '--webui-api', '--password-provider', 'webui',
     '--mfa-provider', 'webui', '--cookie-directory', cookies, '--no-progress-bar', '--log-level', 'info',
@@ -297,7 +302,7 @@ async function run(account, job) {
   }
   const now = Date.now();
   const failures = result === 'error' ? (previous.failures || 0) + 1 : 0;
-  const history = [{ finished: now, result, error, newFiles: totals?.newFiles }, ...next.history].slice(0, 20);
+  const history = recentBackupHistory([{ finished: now, result, error, newFiles: totals?.newFiles }, ...next.history], now);
   if (inventory.total !== null) next.inventory = {
     total: inventory.total, checked: completion.complete ? inventory.total : inventory.checked,
     finished: now, confirmed: result === 'success' && completion.complete
@@ -335,4 +340,4 @@ async function stop() {
   try { await Promise.all(active.map(job => job.done)); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recordInventory };
+module.exports = { layouts, engineArgs, stateFile, jobs, start, stop, credentials, workerHost, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recentBackupHistory, recordInventory };

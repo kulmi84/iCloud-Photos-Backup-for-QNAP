@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { publish } = require('../src/storage');
-const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recordInventory } = require('../src/engine');
+const { engineArgs, reportableError, reportableAppleCode, recordEngineCompletion, engineFailure, backupHistory, recentBackupHistory, recordInventory } = require('../src/engine');
 
 test('staged archive preserves completed originals and skips interrupted files', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'ipb-test-'));
@@ -77,6 +77,14 @@ test('backup history seeds the last recorded run when updating', () => {
   assert.deepEqual(backupHistory({ history: [{ finished: 8, result: 'success' }] }), [{ finished: 8, result: 'success' }]);
 });
 
+
+test('backup history keeps all runs within seven days', () => {
+  const now = Date.UTC(2026, 11, 8, 12);
+  const cutoff = now - 7 * 24 * 60 * 60 * 1000;
+  const recent = Array.from({ length: 28 }, (_, index) => ({ finished: now - index * 3600000 }));
+  const boundary = { finished: cutoff };
+  assert.deepEqual(recentBackupHistory([...recent, boundary, { finished: cutoff - 1 }], now), [...recent, boundary]);
+});
 
 test('shared-library discovery asks iCloudPD for an inventory without a download path', () => {
   const account = { slot:10, layout:'month', appleId:'person@example.invalid', library:'PrimarySync' };

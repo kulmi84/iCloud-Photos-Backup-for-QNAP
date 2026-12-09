@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 · Build 0812.3 · 2026-12-08
+
+- Show all backup runs from the last seven days and add space beside the history scrollbar.
+
 ## 1.0.0 · Build 0812.2 · 2026-12-08
 
 - Place the backup schedule under the status and extend the history column alongside both sections.

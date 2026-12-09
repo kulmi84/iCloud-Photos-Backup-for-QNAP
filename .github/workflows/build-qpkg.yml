@@ -76,7 +76,10 @@ jobs:
           sudo qbuild --root build/iCloudPhotosBackup --build-arch x86_64 --build-dir "$PWD/dist"
           sudo chown -R "$(id -u):$(id -g)" dist
           version="$(node -p "require('./package.json').version")"
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            build="$(node -p "require('./package.json').build")"
+            [[ "$GITHUB_REF_NAME" == "v$version" || "$GITHUB_REF_NAME" == "v$version+build.$build" ]]
+          fi
           pkg="iCloudPhotosBackup_${version}_x86_64.qpkg"
           qbuild --query info "dist/$pkg"
           node scripts/inspect-qpkg.js "dist/$pkg"

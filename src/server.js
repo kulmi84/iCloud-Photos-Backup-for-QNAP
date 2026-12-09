@@ -94,7 +94,7 @@ async function accountView(account) {
     last, next: account.enabled && !running ? scheduled : null, totals: state.totals,
     progress: running?.progress || 0, downloaded: running?.downloaded ?? state.totals?.newFiles ?? 0,
     inventory: running?.inventory ? { ...running.inventory, running: true } : state.inventory,
-    history: engine.backupHistory(state), libraryDiscovery: running?.listLibraries ? null : state.libraryDiscovery,
+    history: engine.recentBackupHistory(engine.backupHistory(state)), libraryDiscovery: running?.listLibraries ? null : state.libraryDiscovery,
     finished: state.finished, exitCode: state.result === 'error' ? state.exitCode : null,
     appleCode: state.result === 'error' ? state.appleCode : null,
     phase: state.result === 'error' && Number.isInteger(state.exitCode) ? state.phase : null };

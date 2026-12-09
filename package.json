@@ -1,7 +1,7 @@
 {
   "name": "icloud-photos-backup-for-qnap",
   "version": "1.0.0",
-  "build": "0812.2",
+  "build": "0812.3",
   "author": "Marcin Kulmaczewski (kulmi84)",
   "license": "MIT",
   "private": true,

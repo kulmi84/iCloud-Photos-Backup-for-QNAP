@@ -8,7 +8,7 @@ const de = {
   countLegendFiles:'Archivdateien: gespeicherte Dateien. Ein Live Photo kann als Bild und Video vorliegen.',
   countCloud:'iCloud-Einträge', countChecked:'Geprüft', countArchive:'Archivdateien', countConfirmed:'Vollständiger Lauf bestätigt', countUnconfirmed:'Vollständigkeit offen', countPending:'iCloud-Zahl erscheint nach dem nächsten Lauf.',
   findLibraries:'Geteilte Mediatheken suchen', addShared:'Geteilte Mediathek hinzufügen', noShared:'Apple meldet keine geteilte Mediathek für dieses Konto.', librarySearchFailed:'Mediatheken konnten nicht ermittelt werden.',
-  history:'Sicherungsverlauf', schedule:'Sicherungsplan', noRuns:'Noch keine Sicherungsläufe.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
+  history:'Sicherungsverlauf', historyWindow:'Letzte 7 Tage', schedule:'Sicherungsplan', noRuns:'Keine Sicherungsläufe in den letzten 7 Tagen.', waitingAuth:'Wartet auf Apple-Anmeldung', every:'Alle', minutesUnit:'Min.', hoursUnit:'Std.',
   phaseStarting:'Start', phaseApple:'Apple-Anmeldung oder Mediatheksabfrage', phaseDownload:'Download',
   subtitle:'Fotos und Videos auf dem QNAP sichern', language:'Sprache', dashboard:'Übersicht', accounts:'Apple-Konten', notifications:'Benachrichtigungen',
   qulogHelp:'QNAP Notification Center stellt Warnungen nach deinen QTS-Regeln zu.', testWarning:'Testwarnung senden', warningSent:'Testwarnung an QuLog übergeben. Prüfe die Zustellung im QNAP Notification Center.',
@@ -54,7 +54,7 @@ const en = {
   countLegendFiles:'Archive files: saved files. A Live Photo can have an image and a video.',
   countCloud:'iCloud items', countChecked:'Checked', countArchive:'Archive files', countConfirmed:'Full run confirmed', countUnconfirmed:'Completeness unconfirmed', countPending:'iCloud count appears after the next run.',
   findLibraries:'Find shared libraries', addShared:'Add shared library', noShared:'Apple reports no shared library for this account.', librarySearchFailed:'Could not list libraries.',
-  history:'Backup history', schedule:'Backup schedule', noRuns:'No backup runs yet.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
+  history:'Backup history', historyWindow:'Last 7 days', schedule:'Backup schedule', noRuns:'No backup runs in the last 7 days.', waitingAuth:'Waiting for Apple sign-in', every:'Every', minutesUnit:'min', hoursUnit:'hr',
   phaseStarting:'Startup', phaseApple:'Apple sign-in or library lookup', phaseDownload:'Download',
   subtitle:'Back up photos and videos to your QNAP', language:'Language', dashboard:'Overview', accounts:'Apple accounts', notifications:'Notifications',
   qulogHelp:'QNAP Notification Center delivers alerts according to your QTS rules.', testWarning:'Send test warning', warningSent:'Test warning submitted to QuLog. Check delivery in QNAP Notification Center.',
@@ -267,7 +267,7 @@ function line(account, settings) {
 }
 function renderHistory(accounts) {
   const runs = accounts.flatMap(account => account.history.map(run => ({ ...run, name: account.name })))
-    .sort((a,b) => b.finished - a.finished).slice(0, 20);
+    .sort((a,b) => b.finished - a.finished);
   byId('history').replaceChildren(...(runs.length ? runs.map(run => {
     const row = el('article',undefined,'history-entry');
     const caption = el('div',undefined,'history-caption');
