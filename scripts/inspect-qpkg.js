@@ -29,7 +29,7 @@ for (let offset = 0; offset + 512 <= tar.length;) {
   offset += 512 + Math.ceil(count / 512) * 512;
 }
 for (const name of ['app/package.json','app/LICENSE','app/NODEJS-LICENSE','app/ICLOUDPD-LICENSE',
-  'app/src/server.js','app/src/monitor.js','app/public/index.html','app/public/kulmi84.svg','.qpkg_icon.gif','.qpkg_icon_80.gif','.qpkg_icon_gray.gif',
+  'app/src/server.js','app/src/sync.js','app/src/monitor.js','app/public/index.html','app/public/kulmi84.svg','.qpkg_icon.gif','.qpkg_icon_80.gif','.qpkg_icon_gray.gif',
   'iCloudPhotosBackup.sh','bin/node','bin/icloudpd','bin/worker-port.so','bin/archive-permissions']) {
   assert.ok(entries.get(name)?.data.length, 'Missing ' + name);
 }
@@ -44,5 +44,5 @@ for (const name of ['bin/node','bin/icloudpd','bin/worker-port.so','bin/archive-
   assert.equal(elf.readUInt16LE(18),62);
 }
 assert.equal(crypto.createHash('sha256').update(entries.get('bin/icloudpd').data).digest('hex'),
-  '21cf6a53df8b93ba01f2547f4b390bd54b6989ff2ff642a4ed2e6418cd77e746');
+  'd9bc47de4c2e92a8fe38fec7c7351983168fc121534474ecc7784d4b55702d5d');
 console.log('Verified QDK payload, version, runtime architecture, engine checksum and license files.');

@@ -2,6 +2,9 @@
 const de = {
   runAll:'Alles sichern', startedAll:'Gestartete Sicherungen', noReadyJobs:'Gerade ist kein aktiviertes Profil für einen neuen Lauf frei.',
   scheduleMode:'Zeitplanung', scheduleInterval:'Intervall', scheduleDaily:'Täglich um', dailyClock:'Startzeit (Europe/Berlin)',
+  authRetry:'Apple hat die Anmeldung nicht abgeschlossen. Prüfe vor einem weiteren Versuch die Anmeldung auf einem vertrauenswürdigen Gerät.', profileMode:'Profilmodus', profileBackup:'Backup', profileSync:'Einweg-Sync', trashRetention:'Papierkorb leeren',
+  trashDays:'Nach Tagen', trashRuns:'Nach erfolgreichen Abgleichen', trashManual:'Manuell',
+  syncHelp:'Neuen, leeren Zielordner wählen. Dateien liegen direkt darin. Bestätigte iCloud-Löschungen landen im Unterordner „Papierkorb“.',
   newFolder:'Neuer Ordner', createFolder:'Anlegen', folderName:'Ordnername',
   countLegendCloud:'iCloud-Einträge: von Apple gemeldete Fotos und Videos.',
   countLegendChecked:'Geprüft: von iCloudPD verarbeitete Einträge.',
@@ -24,7 +27,7 @@ const de = {
   newFiles:'Neue Dateien', noAccounts:'Noch keine Konten eingerichtet.', loginCheck:'Anmeldung wird geprüft …', confirm:'Gespeicherte Apple-Sitzung für dieses Konto verwerfen?',
   noIssues:'Keine Probleme erkannt.', notChecked:'Noch keine Watchdog-Prüfung.', saved:'Gespeichert.',
   errors:{folderName:'Bitte einen gültigen Ordnernamen eingeben.', folderExists:'Diesen Ordner gibt es bereits.', qulogFailed:'QuLog konnte die Warnung nicht annehmen.', reload:'Seite neu laden und erneut versuchen.', folder:'Bitte einen erreichbaren Ordner in einer QNAP-Freigabe auswählen.',
-    invalid:'Eingaben prüfen.', overlap:'Sicherungsordner dürfen sich nicht überschneiden.', locked:'Apple-ID, Ziel, Ordnerstruktur und Mediathek sind nach dem ersten Start fest. Richte für eine neue Ablage ein separates Konto ein.',
+    privateFolder:'Der private App-Ordner konnte nicht gesichert werden. Prüfe Eigentümer und Berechtigungen.', targetChanged:'Der interne Pfad der QNAP-Freigabe hat sich geändert.', invalid:'Eingaben prüfen.', overlap:'Sicherungsordner dürfen sich nicht überschneiden.', syncFolder:'Wähle für den Sync einen leeren Ordner.', locked:'Modus, Apple-ID, Ziel, Ordnerstruktur und Mediathek sind nach dem ersten Start fest. Richte für eine neue Ablage ein separates Konto ein.',
     busy:'Konto ist deaktiviert oder eine Sicherung läuft bereits.', authState:'Der Anmeldestatus hat sich geändert. Bitte erneut versuchen.',
     https:'Öffne die App über den HTTPS-Zugang von QTS.',
     unavailable:'Sicherungsordner oder Laufzeit nicht erreichbar.', space:'Zu wenig freier Speicherplatz.', symlink:'Der Sicherungsordner enthält einen unzulässigen Verweis.',
@@ -48,6 +51,9 @@ const de = {
 const en = {
   runAll:'Back up all', startedAll:'Backups started', noReadyJobs:'No enabled profile is ready for a new run.',
   scheduleMode:'Scheduling', scheduleInterval:'Interval', scheduleDaily:'Daily at', dailyClock:'Start time (Europe/Berlin)',
+  authRetry:'Apple did not complete sign-in. Check sign-in on a trusted device before trying again.', profileMode:'Profile mode', profileBackup:'Backup', profileSync:'One-way sync', trashRetention:'Empty trash',
+  trashDays:'After days', trashRuns:'After successful syncs', trashManual:'Manually',
+  syncHelp:'Choose a new, empty destination. Files go directly into this folder. Confirmed iCloud deletions move to its Papierkorb subfolder.',
   newFolder:'New folder', createFolder:'Create', folderName:'Folder name',
   countLegendCloud:'iCloud items: photos and videos reported by Apple.',
   countLegendChecked:'Checked: items processed by iCloudPD.',
@@ -70,7 +76,7 @@ const en = {
   newFiles:'New files', noAccounts:'No accounts configured.', loginCheck:'Checking sign-in …', confirm:'Discard the saved Apple session for this account?',
   noIssues:'No issues found.', notChecked:'No watchdog check yet.', saved:'Saved.',
   errors:{folderName:'Enter a valid folder name.', folderExists:'This folder already exists.', qulogFailed:'QuLog did not accept the alert.', reload:'Reload the page and try again.', folder:'Choose an available folder in a QNAP share.',
-    invalid:'Check the entered values.', overlap:'Backup folders must not overlap.', locked:'Apple ID, destination, layout and library are fixed after the first run. Set up a separate profile for a new destination.',
+    privateFolder:'The private app folder could not be secured. Check ownership and permissions.', targetChanged:'The internal path of the QNAP share has changed.', invalid:'Check the entered values.', overlap:'Backup folders must not overlap.', syncFolder:'Choose an empty sync destination.', locked:'Mode, Apple ID, destination, layout and library are fixed after the first run. Set up a separate profile for a new destination.',
     busy:'The account is disabled or a backup is already running.', authState:'The sign-in state changed. Try again.',
     https:'Open the app through QTS over HTTPS.',
     unavailable:'Backup folder or runtime unavailable.', space:'Low disk space.', symlink:'The folder contains an unsupported symbolic link.',
@@ -156,7 +162,8 @@ function showScheduleFields(form) {
 }
 function edit(account = {}) {
   const form = byId('accountForm');
-  const defaults = { id:'', name:'', appleId:'', folder:'', minutes:360, scheduleMode:'interval', dailyTime:'03:00', freeMiB:1024, layout:'month', library:'', enabled:true, adp:false, xmp:false };
+  const defaults = { id:'', name:'', appleId:'', folder:'', minutes:360, scheduleMode:'interval', dailyTime:'03:00', freeMiB:1024, layout:'month', library:'', enabled:true, adp:false, xmp:false,
+    mode:'backup', retentionMode:'days', retentionLimit:30 };
   for (const [key,value] of Object.entries({ ...defaults, ...account })) {
     const field = form.elements.namedItem(key);
     if (!field) continue;
@@ -165,8 +172,22 @@ function edit(account = {}) {
   }
   if (!form.elements.namedItem('dailyTime').value) form.elements.namedItem('dailyTime').value = '03:00';
   showScheduleFields(form);
+  showSyncFields(form);
   form.hidden = false;
   form.elements.namedItem('name').focus();
+}
+function showSyncFields(form, reset = false) {
+  const sync = form.elements.namedItem('mode').value === 'sync';
+  const mode = form.elements.namedItem('retentionMode');
+  const limit = form.elements.namedItem('retentionLimit');
+  const timed = sync && mode.value !== 'manual';
+  byId('syncHelp').hidden = !sync;
+  byId('layoutField').hidden = sync;
+  form.elements.namedItem('layout').disabled = sync;
+  byId('retentionModeField').hidden = mode.disabled = !sync;
+  byId('retentionLimitField').hidden = limit.disabled = !timed;
+  byId('retentionLabel').textContent = t(mode.value === 'runs' ? 'trashRuns' : 'trashDays');
+  if (timed && (reset || !limit.value)) limit.value = mode.value === 'runs' ? 10 : 30;
 }
 function renderAuth() {
   const dialog = byId('authDialog');
@@ -175,7 +196,7 @@ function renderAuth() {
   if (!account || !['auth','running'].includes(account.status)) return dialog.close();
   const kind = { need_password:'password', need_mfa:'code' }[account.auth];
   const field = byId('authForm').elements.namedItem('secret');
-  const message = account.authError ? t('errors').authState : t('loginCheck');
+  const message = account.authError ? (t('errors')[account.authReason] || t('authRetry')) : t('loginCheck');
   byId('authMessage').textContent = account.name + ' · ' + (kind && !account.authError ? t('appleLogin') : message);
   byId('authForm').hidden = !kind;
   if (kind && kind !== authKind) {
@@ -203,6 +224,7 @@ function line(account, settings) {
   const row = el('article',undefined,'row');
   const left = el('div');
   const title = el('h3',account.name + ' ');
+  if (account.mode === 'sync') title.append(el('span', t('profileSync'), 'badge'), ' ');
   title.append(el('span', t(account.status), 'badge ' + account.status));
   left.append(title);
   if (settings) left.append(el('div',account.appleId + ' · ' + account.folder,'detail'));
@@ -401,6 +423,7 @@ function translate() {
   document.documentElement.lang = language;
   byId('closeNotice').setAttribute('aria-label', t('close'));
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  showSyncFields(byId('accountForm'));
   if (overview) render();
 }
 byId('lang').value = language;
@@ -436,11 +459,14 @@ byId('choose').onclick = () => {
   byId('folders').close();
 };
 byId('accountForm').elements.namedItem('scheduleMode').onchange = () => showScheduleFields(byId('accountForm'));
+byId('accountForm').elements.namedItem('mode').onchange = event => showSyncFields(event.currentTarget.form);
+byId('accountForm').elements.namedItem('retentionMode').onchange = event => showSyncFields(event.currentTarget.form, true);
 byId('accountForm').onsubmit = event => {
   event.preventDefault();
   const payload = Object.fromEntries(new FormData(event.currentTarget));
   for (const key of ['enabled','adp','xmp']) payload[key] = payload[key] === 'on';
   payload.freeMiB = Number(payload.freeMiB);
+  if (payload.retentionLimit !== undefined) payload.retentionLimit = Number(payload.retentionLimit);
   if (payload.scheduleMode === 'interval') payload.minutes = Number(payload.minutes);
   execute(async () => { await call('account',payload); byId('accountForm').hidden = true; notice(t('saved')); await refresh(); });
 };

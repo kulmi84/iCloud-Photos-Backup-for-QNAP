@@ -176,6 +176,7 @@ async function publish(working, archive, cancelled = () => false) {
   const totals = { photos: 0, videos: 0, files: 0, bytes: 0, newFiles: 0, partial: 0, conflicts: 0 };
   for await (const name of walk(working)) {
     if (cancelled()) throw Error('interrupted');
+    if (name.startsWith('.icloudpd-autodelete')) continue;
     if (name.endsWith('.part')) { totals.partial++; continue; }
     const source = path.join(working, name);
     const stat = await fs.stat(source);

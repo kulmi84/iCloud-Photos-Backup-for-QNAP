@@ -85,7 +85,7 @@ start_service() {
         stop_service
     fi
     engine_version="$("$IPB_ENGINE" --version 2>> "$log")" || return 1
-    case "$engine_version" in version:1.35.0,*) ;; *) return 1;; esac
+    case "$engine_version" in version:1.36.2,*) ;; *) return 1;; esac
     "$node" "$app" >> "$log" 2>&1 &
     echo "$!" > "$pidfile"
     count=0

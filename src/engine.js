@@ -1,10 +1,12 @@
 'use strict';
 const fs = require('node:fs/promises');
+const { O_RDONLY, O_NOFOLLOW, O_DIRECTORY } = require('node:fs').constants;
 const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const store = require('./storage');
+const sync = require('./sync');
 
 const layouts = { month: '{:%Y/%m}', day: '{:%Y/%m/%d}', year: '{:%Y}', flat: 'none' };
 const binary = process.env.IPB_ENGINE || 'icloudpd';
@@ -20,7 +22,7 @@ const diagnostics = [
   ['appleIndexing', /has not finished indexing|library is still indexing/i],
   ['appleListing', /iCloud listed only \d+ of \d+ items/i],
   ['appleThrottled', /might be trying to throttle|too many requests/i],
-  ['appleService', /service (?:temporarily )?unavailable|server returned 503/i],
+  ['appleService', /service (?:temporarily )?unavailable|server returned 503|temporar(?:y|ily) refusing to serve icloudpd/i],
   ['appleWebAccess', /web access to iCloud data is disabled|access iCloud data on the web/i],
   ['appleConsent', /device consent|approval.*trusted device|timed out.*consent/i],
   ['appleLibrary', /Unknown library:|library is still indexing/i],
@@ -98,6 +100,7 @@ function engineArgs(account, cookies, work, listLibraries = false) {
     '--directory', work, '--folder-structure', layouts[account.layout],
     '--library', account.library, '--size', 'original', '--size', 'alternative', '--live-photo-size', 'original',
     '--file-match-policy', 'name-id7', '--keep-unicode-in-filenames', '--live-photo-mov-filename-policy', 'suffix',
+    ...(account.mode === 'sync' ? ['--auto-delete'] : []),
     ...(account.xmp ? ['--xmp-sidecar'] : [])])];
 }
 
@@ -136,8 +139,19 @@ function available(host, port) {
 
 async function privateDir(location) {
   await fs.mkdir(location, { mode: 0o700 }).catch(error => { if (error.code !== 'EEXIST') throw error; });
-  const stat = await fs.lstat(location);
-  if (!stat.isDirectory() || (process.platform !== 'win32' && (stat.mode & 0o077))) throw Error('folder');
+  if (process.platform === 'win32') {
+    if (!(await fs.lstat(location)).isDirectory()) throw Error('privateFolder');
+    return;
+  }
+  const directory = await fs.open(location, O_RDONLY | O_NOFOLLOW | O_DIRECTORY).catch(() => { throw Error('privateFolder'); });
+  try {
+    const stat = await directory.stat();
+    if (stat.uid !== process.geteuid()) throw Error('privateFolder');
+    if ((stat.mode & 0o777) !== 0o700) {
+      await directory.chmod(0o700).catch(() => { throw Error('privateFolder'); });
+      if (((await directory.stat()).mode & 0o777) !== 0o700) throw Error('privateFolder');
+    }
+  } finally { await directory.close(); }
 }
 
 function signal(job, sig) {
@@ -168,9 +182,10 @@ async function run(account, job) {
   const inventory = { total: null, checked: 0 };
   try {
     const archive = job.listLibraries ? null : await store.checkFolder(account.folder, account.minFree);
-    if (archive && archive !== account.target) throw Error('folder');
+    if (archive && archive !== account.target) throw Error('targetChanged');
     const working = archive && path.join(archive, '.icloudpd-work-' + account.id);
     if (working) await privateDir(working);
+    const journal = working && account.mode === 'sync' ? await sync.prepare(account, working, archive) : null;
     const cookies = path.join(store.data, 'session-' + account.id);
     await privateDir(cookies);
     if (working && !permissionsVersion) {
@@ -253,6 +268,7 @@ async function run(account, job) {
         }
         job.auth = auth;
         job.authError = Boolean(auth && status.error);
+        job.authReason = job.authError && typeof status.error === 'string' ? reportableError(status.error) : null;
         const { photos_count: total, photos_counter: checked } = status.progress || {};
         if (!job.listLibraries && Number.isSafeInteger(total) && total > 0) {
           if (inventory.total === null) inventory.total = total;
@@ -281,15 +297,19 @@ async function run(account, job) {
       if (await store.destination(account.folder) !== archive) throw Error('folder');
       totals = await store.publish(working, archive, () => job.cancelled);
     }
-    if (job.auth) { result = 'auth'; error = 'auth'; }
+    if (job.auth) { result = 'auth'; error = job.authReason || diagnosis || 'auth'; }
     else if (totals?.conflicts) error = 'conflict';
     else if (totals?.partial) error = 'partial';
     else {
       error = engineFailure(code, completion, diagnosis);
+      if (!error && journal) {
+        if (!completion.complete) error = 'partial';
+        else await sync.finish(account, working, archive, journal, () => job.cancelled);
+      }
       if (!error) result = 'success';
     }
   } catch (cause) {
-    if (['space', 'folder', 'symlink', 'interrupted', 'portBridge', 'archivePermissions'].includes(cause.message)) error = cause.message;
+    if (['space', 'folder', 'targetChanged', 'privateFolder', 'symlink', 'interrupted', 'portBridge', 'archivePermissions', 'partial'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
     else if (cause.code === 'ENOSPC') error = 'space';
     else if (cause.code === 'EADDRINUSE') error = 'port';

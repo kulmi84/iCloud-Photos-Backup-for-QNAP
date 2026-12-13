@@ -47,11 +47,18 @@ const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const clean = (value, limit) => typeof value === 'string' && value.trim().length <= limit && !/[\x00-\x1f\x7f]/.test(value);
 const email = value => clean(value, 254) && /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(value);
 const lookup = id => config.accounts.find(item => item.id === id);
+const { retentionModes } = require('./sync');
 
 async function saveAccount(input) {
   const old = lookup(input.id);
   if (input.id && !old) throw Error('invalid');
   if (old && engine.jobs.has(old.id)) throw Error('busy');
+  const mode = input.mode ?? old?.mode ?? 'backup';
+  const retentionMode = input.retentionMode ?? old?.retentionMode ?? 'days';
+  const retentionLimit = retentionMode === 'manual' ? null : input.retentionLimit ?? old?.retentionLimit ?? (retentionMode === 'runs' ? 10 : 30);
+  if (!['backup', 'sync'].includes(mode) || !retentionModes.includes(retentionMode) ||
+      (retentionMode !== 'manual' && !integer(retentionLimit, 1, 3650))) throw Error('invalid');
+  const layout = mode === 'sync' ? 'flat' : input.layout;
   const scheduleMode = input.scheduleMode ?? 'interval';
   const dailyTime = scheduleMode === 'daily' ? input.dailyTime : null;
   if (!['interval', 'daily'].includes(scheduleMode) || (scheduleMode === 'daily' &&
@@ -63,19 +70,21 @@ async function saveAccount(input) {
     .find(test => !config.accounts.some(item => item.slot === test));
   if (!slot || !clean(input.name, 80) || !input.name.trim() || !email(input.appleId) ||
       !integer(minutes, 15, 43200) || !integer(input.freeMiB, 64, 1048576) ||
-      !Object.hasOwn(engine.layouts, input.layout) || !clean(input.library, 120) ||
+      !Object.hasOwn(engine.layouts, layout) || !clean(input.library, 120) ||
       !clean(input.folder, 1024)) throw Error('invalid');
   const folder = path.resolve(input.folder);
   const target = await store.destination(input.folder).catch(() => { throw Error('folder'); });
   const account = { id: old?.id || crypto.randomUUID(), slot, name: input.name.trim(), appleId: input.appleId.toLowerCase(),
-    created: old?.created || Date.now(), folder, target, layout: input.layout, library: input.library.trim() || 'PrimarySync',
+    created: old?.created || Date.now(), folder, target, layout, mode, retentionMode, retentionLimit, library: input.library.trim() || 'PrimarySync',
     minutes, scheduleMode, dailyTime, scheduleSince, minFree: input.freeMiB * 1048576, enabled: input.enabled === true,
     xmp: input.xmp === true, adp: input.adp === true };
   for (const other of config.accounts.filter(item => item.id !== account.id)) {
     if (store.inside(target, other.target) || store.inside(other.target, target)) throw Error('overlap');
   }
-  if (old && (await store.read(engine.stateFile(old), {})).started &&
-      ['folder', 'target', 'layout', 'library', 'appleId'].some(key => old[key] !== account[key])) throw Error('locked');
+  const started = old && (await store.read(engine.stateFile(old), {})).started;
+  if (started && ((old.mode || 'backup') !== mode ||
+      ['folder', 'target', 'layout', 'library', 'appleId'].some(key => old[key] !== account[key]))) throw Error('locked');
+  if (mode === 'sync' && !started && (await fs.readdir(target)).length) throw Error('syncFolder');
   const accounts = old ? config.accounts.map(item => item.id === old.id ? account : item) : [...config.accounts, account];
   await save({ ...config, accounts });
 }
@@ -90,6 +99,7 @@ async function accountView(account) {
       state.result === 'running' ? 'error' : state.result || 'ready',
     auth: running?.auth || (state.result === 'auth' ? 'required' : null),
     authError: running?.authError || false,
+    authReason: running?.authReason || null,
     error: state.result === 'running' && !running ? 'interrupted' : state.error,
     last, next: account.enabled && !running ? scheduled : null, totals: state.totals,
     progress: running?.progress || 0, downloaded: running?.downloaded ?? state.totals?.newFiles ?? 0,
@@ -140,7 +150,7 @@ async function route(req, res) {
     if (uri === '/folders') return json(res, 200, await store.listFolders(url.searchParams.get('path') || undefined));
     if (uri === '/overview') {
       const accounts = await Promise.all(config.accounts.map(accountView));
-      return json(res, 200, { accounts, version: pkg.version, build: pkg.build, engine: '1.35.0',
+      return json(res, 200, { accounts, version: pkg.version, build: pkg.build, engine: '1.36.2',
         watchdog: await store.read('watchdog.json', {}) });
     }
     return json(res, 404, { error: 'invalid' });
@@ -190,7 +200,7 @@ async function route(req, res) {
   return json(res, 200, { ok: true });
 }
 
-const errors = new Set(['busy', 'invalid', 'folder', 'folderName', 'folderExists', 'archivePermissions', 'overlap', 'locked', 'authState', 'https', 'qulogFailed', 'interrupted', 'engine']);
+const errors = new Set(['busy', 'invalid', 'folder', 'folderName', 'folderExists', 'archivePermissions', 'overlap', 'locked', 'syncFolder', 'authState', 'https', 'qulogFailed', 'interrupted', 'engine']);
 async function main() {
   process.umask(0o077);
   await fs.mkdir(store.data, { recursive: true, mode: 0o700 });

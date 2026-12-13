@@ -14,7 +14,7 @@ Pro Profil wird genau eine Mediathek gesichert. Ein leeres Feld verwendet die pe
 
 iCloudPD durchsucht die Mediathek bei jedem Lauf vollständig. Bereits passende lokale Dateien werden bei der inkrementellen Sicherung wiederverwendet. Der versteckte Ordner .icloudpd-work-… im Ziel enthält den Downloadbestand und wiederaufnehmbare Teildateien. Sichere ihn gemeinsam mit dem Archiv, wenn du den Bestand später auf ein anderes Volume übertragen willst. Die sichtbaren Originale nutzen auf demselben Dateisystem Hardlinks. Das spart eine zweite physische Kopie. XMP-Dateien werden separat veröffentlicht. Verwalte das Archiv und den versteckten Ordner als schreibgeschützten Bestand für gewöhnliche Freigabenutzer.
 
-iCloudPD sucht vorhandene Dateien anhand der bei einem Lauf eingestellten Ordnerstruktur. Ein Wechsel von Jahr/Monat nach Jahr/Monat/Tag verändert den Suchpfad und kann zu vollständigen Neudownloads führen. Deshalb sperrt die App Ziel, Apple-ID, Mediathek und Layout nach dem ersten begonnenen Lauf. Für ein anderes Layout kann das alte Profil deaktiviert und ein neues Profil mit einem neuen Ordner angelegt werden. Eine automatische Archivmigration gibt es in Version 1.0.0 nicht.
+iCloudPD sucht vorhandene Dateien anhand der bei einem Lauf eingestellten Ordnerstruktur. Ein Wechsel von Jahr/Monat nach Jahr/Monat/Tag verändert den Suchpfad und kann zu vollständigen Neudownloads führen. Deshalb sperrt die App Ziel, Apple-ID, Mediathek und Layout nach dem ersten begonnenen Lauf. Für ein anderes Layout kann das alte Profil deaktiviert und ein neues Profil mit einem neuen Ordner angelegt werden. Eine automatische Archivmigration gibt es in Version 1.1.0 nicht.
 
 ## Zugriffsrechte
 
@@ -33,3 +33,9 @@ Add an account, choose a dedicated existing backup folder, and set the interval 
 Existing original files are preserved after cloud deletions. The hidden working directory contains reusable download files and partial downloads. Keep it together with the archive. A new layout or library requires a new profile and a separate directory. A new profile may download the complete library again.
 
 Set up delivery rules in QNAP Notification Center. **Send test warning** creates a labeled QuLog entry. **Test watchdog** displays current findings. Independent checks run every five minutes and suppress repeated identical alerts for 24 hours.
+
+## Einweg-Sync
+
+Lege ein neues Profil im Modus **Einweg-Sync** an und wähle einen leeren, separaten Zielordner. Die App speichert Medien direkt darin. Sie greift für bestätigte iCloud-Löschungen auf iCloudPD 1.36.0 zurück. Ein Eintrag muss in zwei vollständigen Vergleichen fehlen und in „Zuletzt gelöscht“ bestätigt sein. Löschungen auf der NAS wirken sich nicht auf iCloud aus. Andere Profile bleiben im Backup-Modus.
+
+Die App verschiebt bestätigte Dateien nach `Papierkorb` im Zielordner. Standardmäßig räumt sie eigene Papierkorbdateien nach 30 Tagen beim nächsten vollständigen Sync auf. Alternativ sind eine konfigurierbare Anzahl erfolgreicher Abgleiche (Vorschlag 10) oder manuelles Leeren möglich. Einträge, die iCloud vor dem nächsten Abgleich bereits endgültig entfernt hat, können ohne Bestätigung im Sync-Ordner bleiben.

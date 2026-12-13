@@ -27,11 +27,11 @@ jobs:
           curl -fsSLo qdk.deb https://github.com/qnap-dev/QDK/releases/download/v2.5.3/qdk_2.5.3_amd64.deb
           curl -fsSLo node.tar.xz https://unofficial-builds.nodejs.org/download/release/v22.23.3/node-v22.23.3-linux-x64-glibc-217.tar.xz
           curl -fsSLo zig.tar.xz https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz
-          curl -fsSLo icloudpd https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v1.35.0/icloudpd-1.35.0-linux-amd64
+          curl -fsSLo icloudpd https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v1.36.2/icloudpd-1.36.2-linux-amd64
           sha256sum -c <<'CHECKSUMS'
           17b3841b7d4590a4ee025844ba583304b5e3c497d9fa8934d5175131d3908022  qdk.deb
           5473ba6774b3c631201a1d29fd4f1809fd927d2266894c544ca47f301eec15bf  node.tar.xz
-          21cf6a53df8b93ba01f2547f4b390bd54b6989ff2ff642a4ed2e6418cd77e746  icloudpd
+          d9bc47de4c2e92a8fe38fec7c7351983168fc121534474ecc7784d4b55702d5d  icloudpd
           02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239  zig.tar.xz
           CHECKSUMS
           sudo apt-get update -qq

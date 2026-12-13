@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 · Build 1312.1 · 2026-12-13
+
+- Bundle iCloudPD 1.36.2 to fix the Apple sign-in HTTP 503 regression.
+
+## 1.1.0 · Build 1312 · 2026-12-13
+
+- Restore private app folder permissions and report path and Apple sign-in errors separately.
+
+## 1.1.0 · Build 1012 · 2026-12-10
+
+- Add one-way iCloud sync profiles with a flat destination and a recoverable trash folder.
+- Keep trash manually or expire it after a configurable number of days or successful sync runs.
+- Bundle iCloudPD 1.36.0 for identity-based deletion confirmation.
+
 ## 1.0.0 · Build 0812.3 · 2026-12-08
 
 - Show all backup runs from the last seven days and add space beside the history scrollbar.
