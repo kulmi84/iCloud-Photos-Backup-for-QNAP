@@ -70,6 +70,11 @@ rotate() {
     fi
 }
 
+register_desktop_tasks() {
+    /sbin/setcfg "$package" Task_Info '/iCloudPhotosBackup/api/qts-tasks?view=qts' -f "$qpkg_conf" &&
+        /sbin/setcfg "$package" Task_Method GET -f "$qpkg_conf"
+}
+
 start_service() {
     enabled || return 1
     mkdir -p "$IPB_DATA" && chmod 700 "$IPB_DATA" || return 1
@@ -81,7 +86,7 @@ start_service() {
     export TMPDIR
     version="$("$node" -p 'require(process.argv[1]).version' "$install_dir/app/package.json" 2>> "$log")" || return 1
     if [ -f "$pidfile" ] && ours "$(cat "$pidfile")"; then
-        health && { cron_update add; return $?; }
+        health && { register_desktop_tasks || echo 'QTS background task registration failed.' >> "$log"; cron_update add; return $?; }
         stop_service
     fi
     engine_version="$("$IPB_ENGINE" --version 2>> "$log")" || return 1
@@ -91,6 +96,7 @@ start_service() {
     count=0
     while kill -0 "$(cat "$pidfile")" 2>/dev/null && [ "$count" -lt 10 ]; do
         if health; then
+            register_desktop_tasks || echo 'QTS background task registration failed.' >> "$log"
             cron_update add && return 0
             break
         fi

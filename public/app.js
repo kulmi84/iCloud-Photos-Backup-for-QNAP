@@ -193,7 +193,7 @@ function renderAuth() {
   const dialog = byId('authDialog');
   if (!dialog.open) return;
   const account = overview.accounts.find(item => item.id === authId);
-  if (!account || !['auth','running'].includes(account.status)) return dialog.close();
+  if (account?.status !== 'auth' || !account.auth || account.auth === 'required') return dialog.close();
   const kind = { need_password:'password', need_mfa:'code' }[account.auth];
   const field = byId('authForm').elements.namedItem('secret');
   const message = account.authError ? (t('errors')[account.authReason] || t('authRetry')) : t('loginCheck');

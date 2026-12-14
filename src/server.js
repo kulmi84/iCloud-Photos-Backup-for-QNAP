@@ -125,6 +125,24 @@ function json(res, code, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function desktopTasks() {
+  const tasks = config.accounts.flatMap(account => {
+    const job = engine.jobs.get(account.id);
+    if (!job || job.listLibraries || job.finished || job.cancelled) return [];
+    const name = account.mode === 'sync' ? 'Foto-Synchronisierung' : 'iCloud-Fotosicherung';
+    const progress = Number.isFinite(job.progress) ? Math.min(100, Math.max(0, job.progress)) : 0;
+    return [{
+      task_id: account.slot,
+      task_name: name,
+      type_name: 'iCloud Photos Backup',
+      status: 3,
+      status_msg: job.auth ? 'Apple-Anmeldung erforderlich' : `Fortschritt: ${Math.round(progress)} %`,
+      progress
+    }];
+  });
+  return { datas: { tasks } };
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   let uri = url.pathname;
@@ -134,6 +152,10 @@ async function route(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  if (uri === '/qts-tasks' && (req.method === 'GET' || req.method === 'POST')) {
+    if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, { error: 'reload' });
+    return json(res, 200, desktopTasks());
+  }
   if (req.method === 'GET') {
     if (uri === prefix) { res.writeHead(302, { Location: prefix + '/' }); return res.end(); }
     if (uri === '/health') {

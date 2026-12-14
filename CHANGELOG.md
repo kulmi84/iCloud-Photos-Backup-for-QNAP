@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 · Build 1412.2 · 2026-12-14
+
+- Register the background task feed under the API path forwarded by QTS.
+
+## 1.1.0 · Build 1412.1 · 2026-12-14
+
+- Register running backups and syncs for the QTS background task list.
+
+## 1.1.0 · Build 1412 · 2026-12-14
+
+- Close the Apple sign-in dialog when the worker leaves authentication.
+
 ## 1.1.0 · Build 1312.1 · 2026-12-13
 
 - Bundle iCloudPD 1.36.2 to fix the Apple sign-in HTTP 503 regression.

@@ -43,6 +43,8 @@ test('web settings are guarded, isolated and persisted', async t => {
     const token = html.match(/const token="([0-9a-f]{64})"/)[1];
     assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self'/);
     assert.equal((await fetch(url + '/api/overview')).status,403);
+    assert.deepEqual(await (await fetch(url + '/iCloudPhotosBackup/api/qts-tasks?view=qts')).json(), { datas:{ tasks:[] } });
+    assert.equal((await fetch(url + '/qts-tasks', { headers:{ 'sec-fetch-site':'cross-site' } })).status,403);
     const request = (route, payload, headers = {}) => fetch(url + '/api/' + route,{
       headers:{ 'x-ipb-token':token, 'content-type':'application/json', ...headers },
       method: payload ? 'POST' : 'GET', body:payload ? JSON.stringify(payload) : undefined
