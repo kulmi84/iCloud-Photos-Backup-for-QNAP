@@ -128,15 +128,18 @@ function json(res, code, payload) {
 function desktopTasks() {
   const tasks = config.accounts.flatMap(account => {
     const job = engine.jobs.get(account.id);
-    if (!job || job.listLibraries || job.finished || job.cancelled) return [];
+    if (!job || job.listLibraries || job.cancelled) return [];
     const name = account.mode === 'sync' ? 'Foto-Synchronisierung' : 'iCloud-Fotosicherung';
-    const progress = Number.isFinite(job.progress) ? Math.min(100, Math.max(0, job.progress)) : 0;
+    const inventory = job.inventory;
+    const checkedProgress = inventory?.total > 0 ? inventory.checked / inventory.total * 100 : 0;
+    const progress = Math.round(Math.min(99, Math.max(0, job.progress || 0, checkedProgress)));
     return [{
       task_id: account.slot,
       task_name: name,
       type_name: 'iCloud Photos Backup',
       status: 3,
-      status_msg: job.auth ? 'Apple-Anmeldung erforderlich' : `Fortschritt: ${Math.round(progress)} %`,
+      status_msg: job.finished ? 'Lokale Dateien werden abgeglichen' :
+        job.auth ? 'Apple-Anmeldung erforderlich' : `Fortschritt: ${progress} %`,
       progress
     }];
   });
@@ -172,7 +175,7 @@ async function route(req, res) {
     if (uri === '/folders') return json(res, 200, await store.listFolders(url.searchParams.get('path') || undefined));
     if (uri === '/overview') {
       const accounts = await Promise.all(config.accounts.map(accountView));
-      return json(res, 200, { accounts, version: pkg.version, build: pkg.build, engine: '1.36.2',
+      return json(res, 200, { accounts, version: pkg.version, build: pkg.build, engine: '1.37.0',
         watchdog: await store.read('watchdog.json', {}) });
     }
     return json(res, 404, { error: 'invalid' });

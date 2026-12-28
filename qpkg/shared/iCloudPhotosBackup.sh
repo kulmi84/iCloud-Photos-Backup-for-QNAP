@@ -71,8 +71,13 @@ rotate() {
 }
 
 register_desktop_tasks() {
-    /sbin/setcfg "$package" Task_Info '/iCloudPhotosBackup/api/qts-tasks?view=qts' -f "$qpkg_conf" &&
-        /sbin/setcfg "$package" Task_Method GET -f "$qpkg_conf"
+    task_info='/iCloudPhotosBackup/api/qts-tasks?view=qts'
+    if [ "$(/sbin/getcfg "$package" Task_Info -f "$qpkg_conf")" != "$task_info" ]; then
+        /sbin/setcfg "$package" Task_Info "$task_info" -f "$qpkg_conf" || return 1
+    fi
+    if [ "$(/sbin/getcfg "$package" Task_Method -f "$qpkg_conf")" != GET ]; then
+        /sbin/setcfg "$package" Task_Method GET -f "$qpkg_conf" || return 1
+    fi
 }
 
 start_service() {
@@ -90,7 +95,7 @@ start_service() {
         stop_service
     fi
     engine_version="$("$IPB_ENGINE" --version 2>> "$log")" || return 1
-    case "$engine_version" in version:1.36.2,*) ;; *) return 1;; esac
+    case "$engine_version" in version:1.37.0,*) ;; *) return 1;; esac
     "$node" "$app" >> "$log" 2>&1 &
     echo "$!" > "$pidfile"
     count=0
@@ -115,6 +120,9 @@ case "${1:-}" in
     watchdog)
         enabled || exit 0
         rotate
+        if version="$("$node" -p 'require(process.argv[1]).version' "$install_dir/app/package.json" 2>> "$log")" && health; then
+            register_desktop_tasks || echo 'QTS background task registration failed.' >> "$log"
+        fi
         "$node" "$install_dir/app/src/monitor.js" >> "$log" 2>&1
         ;;
     *) exit 1;;

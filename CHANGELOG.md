@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0 · Build 2812 · 2026-12-28
+
+- Update to iCloudPD 1.37.0 to fix deletion reconciliation when iCloud counts more Recently Deleted items than it lists.
+
+## 1.1.0 · Build 1712.1 · 2026-12-17
+
+- Correct the installer payload length and initialize the watchdog health check.
+
+## 1.1.0 · Build 1712 · 2026-12-17
+
+- Keep QTS background tasks visible through local file processing and restore missing task registration during the watchdog check.
+- Retry once when iCloudPD reports an inconsistent Recently Deleted listing and report that cause if the retry fails.
+
+## 1.1.0 · Build 1612.2 · 2026-12-16
+
+- Report inconsistent and empty iCloud listings during deletion reconciliation.
+
+## 1.1.0 · Build 1612.1 · 2026-12-16
+
+- Use iCloudPD's updated deletion manifest to confirm complete sync scans independently of log wording.
+
+## 1.1.0 · Build 1612 · 2026-12-16
+
+- Include incomplete file counts and examples in watchdog notifications.
+- Report unconfirmed iCloud reconciliation separately.
+
 ## 1.1.0 · Build 1412.2 · 2026-12-14
 
 - Register the background task feed under the API path forwarded by QTS.

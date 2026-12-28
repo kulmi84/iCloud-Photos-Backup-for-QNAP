@@ -8,7 +8,7 @@ out="$root/build/iCloudPhotosBackup"
 : "${PORT_BRIDGE:?Path to the x86_64 Linux worker-port.so}"
 : "${ARCHIVE_PERMISSIONS:?Path to the x86_64 Linux archive-permissions helper}"
 test -s "$ARCHIVE_PERMISSIONS" && test -s "$PORT_BRIDGE" && test -s "$NODE_BIN" && test -s "$ENGINE_BIN" && test -s "$NODE_LICENSE"
-printf '%s  %s\n' d9bc47de4c2e92a8fe38fec7c7351983168fc121534474ecc7784d4b55702d5d "$ENGINE_BIN" | sha256sum -c -
+printf '%s  %s\n' e8b1b6fca1fe3c61d0ceacfc92c0af078cffce292c3a1f221f59d3eda964d5c6 "$ENGINE_BIN" | sha256sum -c -
 mkdir -p "$out/shared/app" "$out/x86_64/bin" "$out/icons"
 cp "$root/qpkg/qpkg.cfg" "$out/"
 cp "$root/qpkg/shared/iCloudPhotosBackup.sh" "$out/shared/"

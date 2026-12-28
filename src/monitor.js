@@ -33,6 +33,13 @@ const descriptions = {
   interrupted: 'Sicherung unterbrochen / Backup interrupted',
   stale: 'Letzte erfolgreiche Sicherung zu alt / Last successful backup overdue',
   partial: 'Unvollständige Dateien / Incomplete files',
+  syncScanIncomplete: 'iCloud-Abgleich nicht vollständig bestätigt / iCloud reconciliation not confirmed',
+  syncScopeChanged: 'Löschabgleich passt nicht zur Profilkonfiguration / Deletion tracking does not match the profile configuration',
+  syncManifestAccess: 'Datei für den Löschabgleich nicht zugänglich / Deletion tracking file unavailable',
+  syncListingChanged: 'iCloud lieferte beim Löschabgleich keine konsistente Mediathekliste / Inconsistent iCloud listing during deletion reconciliation',
+  syncRecentlyDeleted: 'iCloud lieferte auch beim zweiten Versuch keine konsistente Liste für „Zuletzt gelöscht“ / Inconsistent Recently Deleted listing after retry',
+  syncListingEmpty: 'iCloud lieferte beim Löschabgleich keine Einträge / Empty iCloud listing during deletion reconciliation',
+  appleIndexing: 'iCloud erstellt den Mediathekindex / iCloud is indexing the library',
   conflict: 'Archivkonflikt / Archive conflict',
   auth: 'Apple-Anmeldung erforderlich / Apple sign-in required',
   service: 'Sicherungsdienst nicht erreichbar / Backup service unavailable'
@@ -43,7 +50,15 @@ async function check(accounts, service) {
   for (const account of accounts.filter(item => item.enabled)) {
     const state = await store.read(stateFile(account), {});
     const issues = await inspect(account, state);
-    findings.push(...issues.map(issue => account.name + ' · ' + (descriptions[issue] || descriptions.engine)));
+    findings.push(...issues.map(issue => {
+      const description = account.name + ' · ' + (descriptions[issue] || descriptions.engine);
+      if (issue !== 'partial' || !Number.isSafeInteger(state.totals?.partial) || state.totals.partial < 1) return description;
+      const { partial, partialFiles = [] } = state.totals;
+      const filenames = Array.isArray(partialFiles) ? partialFiles.slice(0, 3) : [];
+      const more = partial - filenames.length;
+      return description + ' (' + partial + ')' + (filenames.length
+        ? ' · ' + filenames.join(', ') + (more > 0 ? ' · +' + more : '') : '');
+    }));
   }
   return findings;
 }

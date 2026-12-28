@@ -18,6 +18,8 @@ const stateFile = account => 'status-' + account.id + '.json';
 
 // Persist only known reason codes, never downloader output.
 const diagnostics = [
+  ['syncScopeChanged', /manifest belongs to another account, library or configuration/i],
+  ['syncManifestAccess', /cannot safely read auto-delete manifest|unsupported manifest version|invalid complete generation|cannot lock auto-delete destination|auto-delete lock is a symbolic link|Skipping overlapping auto-delete run/i],
   ['appleSetup', /Apple iCloud setup is not complete|Webservice not available/i],
   ['appleIndexing', /has not finished indexing|library is still indexing/i],
   ['appleListing', /iCloud listed only \d+ of \d+ items/i],
@@ -67,7 +69,8 @@ function recordInventory(inventory, line) {
 }
 
 function engineFailure(exitCode, completion, diagnosis) {
-  if (completion.failure) return completion.failure;
+  if (completion.failure) return completion.failure === 'engine' && exitCode !== 0
+    ? diagnosis || completion.failure : completion.failure;
   if (exitCode === 0 && (completion.complete || !completion.indexing)) return null;
   return diagnosis || (completion.indexing ? 'appleIndexing' : (exitCode === 2 ? 'engineArgs' : 'engine'));
 }
@@ -162,9 +165,9 @@ function signal(job, sig) {
   } catch (error) { if (error.code !== 'ESRCH') throw error; }
 }
 
-async function run(account, job) {
+async function run(account, job, retry = null) {
   const previous = await store.read(stateFile(account), {});
-  let next = { ...previous, history: backupHistory(previous), started: Date.now(), result: 'running', next: null, error: null };
+  let next = { ...previous, history: backupHistory(previous), started: retry?.started ?? Date.now(), result: 'running', next: null, error: null };
   if (!job.listLibraries) await store.write(stateFile(account), next);
   const libraries = new Set();
   let result = 'error';
@@ -176,7 +179,7 @@ async function run(account, job) {
   const completion = { complete: false, indexing: false, failure: null };
   let diagnosis = null;
   let exitCode = null;
-  let permissionsVersion = previous.permissionsVersion;
+  let permissionsVersion = retry?.permissionsVersion || previous.permissionsVersion;
   let appleCode = null;
   let phase = 'starting';
   const inventory = { total: null, checked: 0 };
@@ -221,6 +224,17 @@ async function run(account, job) {
       handshakeTimer = setTimeout(() => signal(job, 'SIGKILL'), 30_000);
     }
     const observe = line => {
+      if (/Skipping auto-delete:/.test(line)) {
+        if (/scope|configuration.*match/i.test(line)) completion.syncError = 'syncScopeChanged';
+        else if (/Permission denied|read.only|symlink/i.test(line)) completion.syncError = 'syncManifestAccess';
+        else if (/still indexing/i.test(line)) completion.syncError = 'appleIndexing';
+        else if (/incomplete or changing Recently Deleted listing/i.test(line)) completion.syncError = 'syncRecentlyDeleted';
+        else if (/Incomplete or changing library listing|Visible library changed|Changing library count|Asset appeared in multiple listings|invalid, duplicate or skipped iCloud asset|active-library scan did not complete/i.test(line)) {
+          completion.syncError ||= 'syncListingChanged';
+        } else if (/Empty library listing|empty active-library generation/i.test(line)) {
+          completion.syncError ||= 'syncListingEmpty';
+        }
+      }
       if (/\bProcessing user:/.test(line)) phase = 'apple';
       if (/\bDownloading \d+/.test(line)) phase = 'download';
       appleCode ||= reportableAppleCode(line);
@@ -229,7 +243,9 @@ async function run(account, job) {
         recordInventory(inventory, line);
         if (inventory.total !== null) job.inventory = inventory;
       }
-      diagnosis ||= reportableError(line);
+      const observed = reportableError(line);
+      if (observed === 'syncScopeChanged') diagnosis = observed;
+      else diagnosis ||= observed;
     };
     const output = (stream, libraryOutput = false) => {
       const handle = line => {
@@ -303,17 +319,29 @@ async function run(account, job) {
     else {
       error = engineFailure(code, completion, diagnosis);
       if (!error && journal) {
-        if (!completion.complete) error = 'partial';
-        else await sync.finish(account, working, archive, journal, () => job.cancelled);
+        if (code !== 0) throw Error('syncScanIncomplete');
+        await sync.finish(account, working, archive, journal, () => job.cancelled);
+        completion.complete = true;
       }
       if (!error) result = 'success';
     }
   } catch (cause) {
-    if (['space', 'folder', 'targetChanged', 'privateFolder', 'symlink', 'interrupted', 'portBridge', 'archivePermissions', 'partial'].includes(cause.message)) error = cause.message;
+    if (cause.message === 'syncScanIncomplete') error = completion.syncError || 'syncScanIncomplete';
+    else if (['space', 'folder', 'targetChanged', 'privateFolder', 'symlink', 'interrupted', 'portBridge', 'archivePermissions'].includes(cause.message)) error = cause.message;
     else if (['ENOENT', 'EACCES', 'EROFS', 'ENOTDIR'].includes(cause.code)) error = 'unavailable';
     else if (cause.code === 'ENOSPC') error = 'space';
     else if (cause.code === 'EADDRINUSE') error = 'port';
   } finally { clearInterval(polling); clearTimeout(handshakeTimer); }
+  if (!retry && !job.cancelled && error === 'syncRecentlyDeleted') {
+    job.finished = false;
+    job.ready = false;
+    job.inventory = null;
+    job.progress = 0;
+    return run(account, job, { started: next.started, totals, permissionsVersion });
+  }
+  if (retry?.totals) {
+    totals = totals ? { ...totals, newFiles: totals.newFiles + retry.totals.newFiles } : retry.totals;
+  }
   if (job.listLibraries) {
     await store.write(stateFile(account), { ...previous, libraryDiscovery: {
       result, error, libraries: result === 'success' ? [...libraries].sort() : []

@@ -173,14 +173,19 @@ async function repairLegacyPermissions(working, archive, cancelled) {
 }
 
 async function publish(working, archive, cancelled = () => false) {
-  const totals = { photos: 0, videos: 0, files: 0, bytes: 0, newFiles: 0, partial: 0, conflicts: 0 };
+  const totals = { photos: 0, videos: 0, files: 0, bytes: 0, newFiles: 0, partial: 0, partialFiles: [], conflicts: 0 };
   for await (const name of walk(working)) {
     if (cancelled()) throw Error('interrupted');
     if (name.startsWith('.icloudpd-autodelete')) continue;
-    if (name.endsWith('.part')) { totals.partial++; continue; }
     const source = path.join(working, name);
     const stat = await fs.stat(source);
-    if (!stat.size) { totals.partial++; continue; }
+    if (name.endsWith('.part') || !stat.size) {
+      totals.partial++;
+      if (totals.partialFiles.length < 3) {
+        totals.partialFiles.push(path.basename(name).replace(/[\p{Cc}\p{Cf}]/gu, ' ').slice(0, 64));
+      }
+      continue;
+    }
     let folder = archive;
     const parents = path.dirname(name).split(path.sep).filter(part => part !== '.');
     for (const part of parents) {

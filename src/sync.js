@@ -57,7 +57,7 @@ async function finish(account, working, archive, journal, cancelled, now = Date.
   const directory = path.join(archive, trashFolder);
   if (stamp(await fs.lstat(working)).slice(0, 2).join(':') !== state.location) throw Error('folder');
   const manifest = await readManifest(working);
-  if (!Number.isSafeInteger(manifest.generation) || manifest.generation <= journal.generation) throw Error('partial');
+  if (!Number.isSafeInteger(manifest.generation) || manifest.generation <= journal.generation) throw Error('syncScanIncomplete');
   const stillTracked = new Set(Object.values(manifest.files || {}).flatMap(files => Object.keys(files)));
   const run = state.runs + 1;
   const assertActive = () => { if (cancelled()) throw Error('interrupted'); };

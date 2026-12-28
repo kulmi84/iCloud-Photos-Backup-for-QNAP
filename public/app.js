@@ -46,7 +46,7 @@ const de = {
     engineArgs:'iCloudPD hat seine Startoptionen oder eine Eingabe abgelehnt.',
     archivePermissions:'Die Rechte des Zielordners konnten nicht übernommen werden.',
     interrupted:'Sicherung unterbrochen.', engine:'iCloudPD hat den Lauf nicht erfolgreich abgeschlossen.', conflict:'Eine vorhandene Archivdatei wurde nicht überschrieben.',
-    partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
+    syncScanIncomplete:'iCloudPD hat den Löschabgleich nicht bestätigt. Die vorhandenen Dateien bleiben erhalten.', syncScopeChanged:'Die Datei für den Löschabgleich passt nicht zur Profilkonfiguration.', syncManifestAccess:'iCloudPD konnte nicht auf die Datei für den Löschabgleich zugreifen.', syncListingChanged:'iCloud hat beim Löschabgleich unterschiedliche Mediatheklisten geliefert.', syncRecentlyDeleted:'iCloud lieferte auch beim zweiten Versuch keine konsistente Liste der zuletzt gelöschten Fotos.', syncListingEmpty:'iCloud hat beim Löschabgleich eine leere Mediathekliste geliefert.', partial:'Unvollständige Downloads gefunden. Die Sicherung wird wiederholt.', port:'Interner iCloudPD-Port ist belegt.', portBridge:'iCloudPD hat den privaten Anmeldeport nicht geöffnet.'}
 };
 const en = {
   runAll:'Back up all', startedAll:'Backups started', noReadyJobs:'No enabled profile is ready for a new run.',
@@ -95,7 +95,7 @@ const en = {
     engineArgs:'iCloudPD rejected its arguments or input.',
     archivePermissions:'Could not inherit the destination folder permissions.',
     interrupted:'Backup interrupted.', engine:'iCloudPD did not finish successfully.', conflict:'An existing archived file was preserved.',
-    partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.', portBridge:'iCloudPD did not open its private sign-in port.'}
+    syncScanIncomplete:'iCloudPD did not confirm deletion reconciliation. Existing files are retained.', syncScopeChanged:'Deletion tracking does not match the profile configuration.', syncManifestAccess:'iCloudPD could not access the deletion tracking file.', syncListingChanged:'iCloud returned inconsistent library listings during deletion reconciliation.', syncRecentlyDeleted:'iCloud returned an inconsistent Recently Deleted listing on both attempts.', syncListingEmpty:'iCloud returned an empty library listing during deletion reconciliation.', partial:'Incomplete downloads found. The backup will retry.', port:'The internal iCloudPD port is already in use.', portBridge:'iCloudPD did not open its private sign-in port.'}
 };
 const byId = id => document.getElementById(id);
 let language = localStorage.getItem('language') === 'en' ? 'en' : 'de';

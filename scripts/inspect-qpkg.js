@@ -15,6 +15,11 @@ const script = number(/^script_len=(\d+)$/m);
 const control = number(/^offset=\$\(\S*expr \$script_len \+ (\d+)\)/m);
 const size = number(/^offset=\$\(\S*expr \$offset \+ (\d+)\)/m);
 assert.ok(script && control && size,'Invalid QDK payload offsets');
+const installer = file.subarray(0,script).toString('utf8');
+assert.equal(Number(installer.match(/f\.seek\((\d+)\); f\.truncate\(\)/)?.[1]), size,
+  'Installer truncation length differs from the payload length');
+assert.equal(Number(installer.match(/bs=1024 count=(\d+) of=\$_EXTRACT_DIR\/data\.tar\.gz/)?.[1]), Math.ceil(size / 1024),
+  'Installer block count differs from the payload length');
 const tar = zlib.gunzipSync(file.subarray(script + control,script + control + size));
 const entries = new Map();
 for (let offset = 0; offset + 512 <= tar.length;) {
@@ -44,5 +49,5 @@ for (const name of ['bin/node','bin/icloudpd','bin/worker-port.so','bin/archive-
   assert.equal(elf.readUInt16LE(18),62);
 }
 assert.equal(crypto.createHash('sha256').update(entries.get('bin/icloudpd').data).digest('hex'),
-  'd9bc47de4c2e92a8fe38fec7c7351983168fc121534474ecc7784d4b55702d5d');
+  'e8b1b6fca1fe3c61d0ceacfc92c0af078cffce292c3a1f221f59d3eda964d5c6');
 console.log('Verified QDK payload, version, runtime architecture, engine checksum and license files.');

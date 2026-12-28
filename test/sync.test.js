@@ -27,7 +27,7 @@ test('sync moves confirmed deletions and expires only its own trash after succes
   await manifest(1, { asset: { [name]: {} } });
   const pending = await sync.prepare(account, working, archive);
   await fs.unlink(staged);
-  await assert.rejects(sync.finish(account, working, archive, pending, () => false), /partial/);
+  await assert.rejects(sync.finish(account, working, archive, pending, () => false), /syncScanIncomplete/);
   assert.equal(await fs.readFile(active, 'utf8'), 'photo');
   await manifest(2, {});
   await sync.finish(account, working, archive, pending, () => false);

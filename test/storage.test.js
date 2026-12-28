@@ -19,7 +19,7 @@ test('staged archive preserves completed originals and skips interrupted files',
   await fs.writeFile(path.join(working,'2026','cut.part'),'partial');
   await fs.writeFile(path.join(working,'2026','LIVE.mov'),'video');
   const first = await publish(working,archive);
-  assert.deepEqual(first,{photos:1,videos:1,files:2,bytes:10,newFiles:2,partial:1,conflicts:0});
+  assert.deepEqual(first,{photos:1,videos:1,files:2,bytes:10,newFiles:2,partial: 1, partialFiles: ['cut.part'],conflicts:0});
   assert.equal((await publish(working,archive)).newFiles,0);
   await fs.writeFile(photo + '.new','other');
   await fs.rename(photo + '.new',photo);
@@ -47,6 +47,9 @@ test('engine diagnosis stores a known category without upstream private details'
   assert.equal(reportableError('Web access to iCloud data is disabled: person@example.invalid'), 'appleWebAccess');
   assert.equal(reportableError('SSLCertVerificationError: unable to get local issuer certificate'), 'appleTLS');
   assert.equal(reportableError('Unknown library: private example'), 'appleLibrary');
+  assert.equal(reportableError('Skipping overlapping auto-delete run: cannot lock auto-delete destination /private/path'), 'syncManifestAccess');
+  assert.equal(reportableError('ValueError: cannot safely read auto-delete manifest /private/path: manifest belongs to another account, library or configuration'), 'syncScopeChanged');
+  assert.equal(engineFailure(1, { failure: 'engine' }, 'syncScopeChanged'), 'syncScopeChanged');
   assert.equal(reportableError('Apple iCloud setup is not complete. Please log into https://icloud.com/ (ZONE_NOT_FOUND)'), 'appleSetup');
   assert.equal(reportableAppleCode('private details (ZONE_NOT_FOUND)'), 'ZONE_NOT_FOUND');
   assert.equal(reportableAppleCode('private details (arbitrary token)'), null);
