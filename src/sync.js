@@ -66,7 +66,7 @@ async function finish(account, working, archive, journal, cancelled, now = Date.
     if (!mediaName(name) || stillTracked.has(name) || await stat(path.join(working, name))) continue;
     const active = path.join(archive, name);
     if (!matches(await stat(active), expected)) continue;
-    await store.createFolder(archive, trashFolder).catch(error => {
+    await store.createFolder(account.folder, trashFolder, archive).catch(error => {
       if (error.message !== 'folderExists') throw error;
     });
     if (!(await stat(directory))?.isDirectory()) throw Error('symlink');

@@ -16,7 +16,7 @@ test('sync moves confirmed deletions and expires only its own trash after succes
   const trash = path.join(archive, 'Papierkorb');
   await fs.mkdir(process.env.IPB_DATA);
   await fs.mkdir(working, { recursive: true });
-  const account = { id: 'test', retentionMode: 'runs', retentionLimit: 2 };
+  const account = { id: 'test', folder: archive, retentionMode: 'runs', retentionLimit: 2 };
   const name = 'photo.jpg';
   const staged = path.join(working, name);
   const active = path.join(archive, name);
@@ -30,6 +30,19 @@ test('sync moves confirmed deletions and expires only its own trash after succes
   await assert.rejects(sync.finish(account, working, archive, pending, () => false), /syncScanIncomplete/);
   assert.equal(await fs.readFile(active, 'utf8'), 'photo');
   await manifest(2, {});
+  const alias = path.join(root, 'configured-mirror');
+  await fs.mkdir(alias);
+  account.folder = alias;
+  await assert.rejects(sync.finish(account, working, archive, pending, () => false), /targetChanged/);
+  assert.equal(await fs.readFile(active, 'utf8'), 'photo');
+  assert.deepEqual(await fs.readdir(alias), []);
+  const store = require('../src/storage');
+  const createFolder = store.createFolder;
+  t.mock.method(store, 'createFolder', (input, name, expected) => {
+    assert.equal(input, alias);
+    assert.equal(expected, archive);
+    return createFolder(archive, name, expected);
+  });
   await sync.finish(account, working, archive, pending, () => false);
   assert.equal(await fs.readFile(removed, 'utf8'), 'photo');
   await assert.rejects(fs.stat(active), { code: 'ENOENT' });

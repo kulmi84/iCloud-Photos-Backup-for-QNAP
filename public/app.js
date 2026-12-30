@@ -342,10 +342,34 @@ function render() {
   renderAuth();
 }
 let refreshing = false;
+let qtsSyncJobs = '';
+function refreshQtsTasks(accounts) {
+  const active = accounts.filter(account => account.mode === 'sync' &&
+    (account.status === 'running' || (account.status === 'auth' && account.auth !== 'required')))
+    .map(account => account.id).sort().join(',');
+  if (active === qtsSyncJobs || window.parent === window) return;
+  try {
+    const desktop = window.parent;
+    if (desktop.location.origin !== window.location.origin) return;
+    const storeId = desktop.QNAP?.QOS?.config?.T_DOING_TASK_LIST;
+    const tasks = storeId && desktop.Ext?.StoreMgr?.item(storeId);
+    if (!tasks || typeof tasks.reload !== 'function') return;
+    // Let QTS discover and refresh the registered task feed through its own store.
+    tasks.reload();
+    qtsSyncJobs = active;
+  } catch {
+    // The QTS desktop API is optional and may differ by firmware.
+  }
+}
+
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
-  try { overview = await call('overview'); render(); }
+  try {
+    overview = await call('overview');
+    refreshQtsTasks(overview.accounts);
+    render();
+  }
   finally { refreshing = false; }
 }
 async function loadFolder(path) {

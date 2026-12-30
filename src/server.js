@@ -116,13 +116,21 @@ async function tick() {
     if (!account.enabled || engine.jobs.has(account.id)) continue;
     const state = await store.read(engine.stateFile(account), {}).catch(() => ({ result: 'auth' }));
     const due = dueAt(account, state);
-    if (due !== null && due <= Date.now()) engine.start(account);
+    if (due !== null && due <= Date.now()) startBackup(account);
   }
 }
 
 function json(res, code, payload) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
+}
+
+function startBackup(account) {
+  engine.start(account);
+  if (store.qnap && account.mode === 'sync') {
+    monitor.writeQuLog('Foto-Sync gestartet · ' + account.name, false)
+      .catch(() => console.error('Foto-Sync-Startmeldung konnte nicht an QuLog übergeben werden.'));
+  }
 }
 
 function desktopTasks() {
@@ -190,7 +198,7 @@ async function route(req, res) {
     const started = await serialized(() => {
       if (shuttingDown) throw Error('interrupted');
       const ready = config.accounts.filter(account => account.enabled && !engine.jobs.has(account.id));
-      for (const account of ready) engine.start(account);
+      for (const account of ready) startBackup(account);
       return ready.length;
     });
     return json(res, 202, { started });
@@ -207,13 +215,13 @@ async function route(req, res) {
       if (uri === '/account') return saveAccount(input);
       const account = lookup(input.id);
       if (!account) throw Error('invalid');
-      if (uri === '/run') return engine.start(account);
+      if (uri === '/run') return startBackup(account);
       if (uri === '/discover') return engine.start(account, true);
       if (uri === '/renew') {
         if (!account.enabled || engine.jobs.has(account.id)) throw Error('busy');
         const session = path.join(store.data, 'session-' + account.id);
         await fs.rm(session, { recursive: true, force: true });
-        return engine.start(account);
+        return startBackup(account);
       }
       if (uri === '/password' || uri === '/code') {
         if (store.qnap && !/^https:\/\//.test(req.headers.origin || '')) throw Error('https');

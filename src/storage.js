@@ -107,11 +107,12 @@ async function inheritPermissions(parent, entry) {
   }
 }
 
-async function createFolder(input, name) {
+async function createFolder(input, name, expectedParent) {
   if (typeof name !== 'string' || name !== name.trim() || !name || name.startsWith('.') ||
       name.endsWith('.') || Buffer.byteLength(name) > 255 || /[\\/:*?"<>|\x00-\x1f]/.test(name) ||
       /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name)) throw Error('folderName');
   const parent = await destination(input, true);
+  if (expectedParent !== undefined && parent !== expectedParent) throw Error('targetChanged');
   const target = path.join(parent, name);
   try { await fs.mkdir(target, { mode: qnap ? 0o700 : 0o777 }); }
   catch (error) {

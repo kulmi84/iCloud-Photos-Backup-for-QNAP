@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 · Build 3012.2 · 2026-12-30
+
+- Refresh the native QTS background task list when the open app sees Foto-Sync start or finish.
+
+## 1.1.0 · Build 3012.1 · 2026-12-30
+
+- Send a QTS informational event when Foto-Sync starts.
+
+## 1.1.0 · Build 3012 · 2026-12-30
+
+- Use the configured QNAP share path when creating the sync trash inside the existing destination.
+
 ## 1.1.0 · Build 2812 · 2026-12-28
 
 - Update to iCloudPD 1.37.0 to fix deletion reconciliation when iCloud counts more Recently Deleted items than it lists.
